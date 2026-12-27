@@ -114,17 +114,8 @@ func fetchWallyRelease(ctx context.Context) (version, url string, err error) {
 	return parseWallyRelease(b)
 }
 
-// refreshWallyRelease reads the newest release now (one read at a time)
+// refreshWallyRelease reads the newest release now. The caller has set wallyRelBusy, so there is one read at a time
 func refreshWallyRelease() {
-	wallyRelMu.Lock()
-	if wallyRelBusy {
-		wallyRelMu.Unlock()
-		return
-	}
-	wallyRelBusy = true
-	wallyRel.Tried = time.Now()
-	wallyRelMu.Unlock()
-
 	ctx, cancel := context.WithTimeout(context.Background(), 15*time.Second)
 	defer cancel()
 	v, u, err := fetchWallyRelease(ctx)
@@ -148,8 +139,6 @@ func refreshWallyRelease() {
 func latestWallyRelease(force bool) wallyRelease {
 	wallyRelMu.Lock()
 	rel := wallyRel
-	busy := wallyRelBusy
-	wallyRelMu.Unlock()
 	due := rel.Version == "" || time.Since(rel.Checked) > wallyReleaseKeep
 	if rel.Err != "" {
 		due = due && time.Since(rel.Tried) > wallyReleaseRetry
@@ -157,7 +146,14 @@ func latestWallyRelease(force bool) wallyRelease {
 	if force {
 		due = time.Since(rel.Tried) > wallyReleaseMinCheck
 	}
-	if due && !busy {
+	// claimed before the read starts, so two looks at the same moment don't both read
+	read := due && !wallyRelBusy
+	if read {
+		wallyRelBusy = true
+		wallyRel.Tried = time.Now()
+	}
+	wallyRelMu.Unlock()
+	if read {
 		if force {
 			refreshWallyRelease()
 			wallyRelMu.Lock()
