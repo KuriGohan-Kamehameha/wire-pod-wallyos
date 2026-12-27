@@ -117,8 +117,8 @@ func CreateServerConfig() {
 		config.Token = url
 		config.Chipper = url
 		config.Check = ipString + "/ok"
-		if runtime.GOOS == "android" || runtime.GOOS == "windows" || os.Getenv("WIREPOD_DOCKER") == "true" {
-			// Android apps can't use port 80, and on Windows and Docker machines it is often taken; the web page's port
+		if runtime.GOOS == "android" || runtime.GOOS == "windows" || runtime.GOOS == "darwin" || os.Getenv("WIREPOD_DOCKER") == "true" {
+			// Android apps can't use port 80, and on Windows, Mac and Docker machines it is often taken; the web page's port
 			// answers the robot's check-in too
 			config.Check = ipString + ":" + vars.WebPort + "/ok"
 		}

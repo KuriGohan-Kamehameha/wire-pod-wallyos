@@ -1547,7 +1547,7 @@ function initUpd() {
     return true;
   });
 }
-let appDownloadURL = ""; // set in the Android and Windows apps, which are updated with a new download
+let appDownloadURL = ""; // set in the Android, Windows and Mac apps, which are updated with a new download
 async function checkUpdate() {
   $("verLine").textContent = "Checking for updates…";
   $("verCommit").textContent = "";

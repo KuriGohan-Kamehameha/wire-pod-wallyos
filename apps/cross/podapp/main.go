@@ -147,7 +147,12 @@ func onReady() {
 	os.Setenv("STT_SERVICE", "vosk")
 	os.Setenv("DEBUG_LOGGING", "true")
 
-	systrayIcon, err := os.ReadFile(filepath.Join(cross.ResourcesPath(), "icons/ico") + "/pod24x24.ico")
+	iconFile := "icons/ico/pod24x24.ico"
+	if runtime.GOOS == "darwin" {
+		iconFile = "icons/png/pod256x256.png"
+		mBoxSuccess = "WirePod is running. Its icon is in the menu bar at the top of the screen."
+	}
+	systrayIcon, err := os.ReadFile(filepath.Join(cross.ResourcesPath(), iconFile))
 	if err != nil {
 		zenity.Error(
 			"Error, could not load systray icon. Something is wrong with the program directory. Exiting.",

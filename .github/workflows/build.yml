@@ -1,7 +1,7 @@
 name: Build
 
-# Builds chipper-whisper (wire-pod with Whisper speech-to-text) for x86-64 and 64-bit ARM, the Android app
-# and the Windows app, and runs the tests, on every push to main. Run it by hand with a version number for
+# Builds chipper-whisper (wire-pod with Whisper speech-to-text) for x86-64 and 64-bit ARM and the Android,
+# Windows and Mac apps, and runs the tests, on every push to main. Run it by hand with a version number for
 # test builds of the apps (kept 7 days, never released). When the newest release-notes/<version>.md has no release yet, it also
 # publishes release v<version> ("wire-pod <version>", notes from that file) that
 # update-release.sh installs. A new version is made by adding its release-notes file.
@@ -221,8 +221,77 @@ jobs:
           WIREPOD_VERSION: ${{ needs.prepare.outputs.version }}
         run: WIREPOD_ZIP="$(cygpath -w "$PWD/wire-pod-win-amd64.zip")" ./installer-test.exe -test.v -test.timeout 10m
 
+  mac:
+    needs: prepare
+    runs-on: macos-15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ needs.prepare.outputs.sha }}
+      - uses: actions/setup-go@v5
+        with:
+          go-version: '1.27.5'
+          cache: false
+      - name: What the last Mac build compiled
+        uses: actions/cache@v4
+        with:
+          path: |
+            ~/go/pkg/mod
+            ~/Library/Caches/go-build
+          key: go-mac-${{ github.sha }}
+          restore-keys: go-mac-
+      - uses: actions/cache@v4
+        with:
+          path: apps/macos/libs
+          key: mac-libs-${{ hashFiles('apps/macos/build.sh') }}
+      - name: Build
+        run: |
+          command -v pkg-config >/dev/null || brew install -q pkgconf
+          bash apps/macos/build.sh "${{ needs.prepare.outputs.version }}"
+      - name: Test the login item
+        working-directory: apps
+        run: go test ./cross/mac
+      - uses: actions/upload-artifact@v4
+        with:
+          name: WirePod-mac
+          path: apps/macos/WirePod-mac.dmg
+          retention-days: 7
+      - name: Delete old caches
+        continue-on-error: true
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh api "repos/$GITHUB_REPOSITORY/actions/caches?key=go-mac-&ref=$GITHUB_REF&sort=created_at&direction=desc&per_page=100" \
+            --jq '.actions_caches[1:][].id' | while read -r id; do
+              gh api -X DELETE "repos/$GITHUB_REPOSITORY/actions/caches/$id" >/dev/null && echo "deleted old cache $id"
+          done
+
+  # installs the app on a real Mac with an Apple chip and one with an Intel chip, sets it up and starts it again
+  mac-test:
+    needs: [prepare, mac]
+    strategy:
+      fail-fast: false
+      matrix:
+        runner: [macos-26, macos-15-intel]
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ needs.prepare.outputs.sha }}
+      - uses: actions/download-artifact@v4
+        with:
+          name: WirePod-mac
+      - run: bash apps/macos/test.sh WirePod-mac.dmg "${{ needs.prepare.outputs.version }}"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: mac-screens-${{ matrix.runner }}
+          path: shots
+          retention-days: 1
+
   release:
-    needs: [prepare, build, test, android, windows, windows-test]
+    needs: [prepare, build, test, android, windows, windows-test, mac, mac-test]
     if: needs.prepare.outputs.publish == 'true'
     runs-on: ubuntu-latest
     steps:
@@ -240,8 +309,8 @@ jobs:
           SHA: ${{ needs.prepare.outputs.sha }}
         run: |
           cd out
-          rm -f installer-test.exe
-          for f in chipper-whisper-linux-amd64 chipper-whisper-linux-arm64 WirePod-android.apk WirePodInstaller.exe wire-pod-win-amd64.zip; do
+          rm -f installer-test.exe ./*.png   # only for the tests
+          for f in chipper-whisper-linux-amd64 chipper-whisper-linux-arm64 WirePod-android.apk WirePodInstaller.exe wire-pod-win-amd64.zip WirePod-mac.dmg; do
             [ -s "$f" ] || { echo "missing $f"; exit 1; }
           done
           sha256sum * > SHA256SUMS && cd ..

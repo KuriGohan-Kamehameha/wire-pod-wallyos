@@ -260,7 +260,7 @@ func Init() {
 		BotConfigsPath = join(podDir, BotConfigsPath)
 		BotInfoPath = JdocsDir + "/" + BotInfoName
 		VoskModelPath = join(podDir, "./vosk/models/")
-		WhisperModelPath = join(filepath.Dir(appDir), "/../Frameworks/chipper/whisper.cpp/models/") // macos
+		WhisperModelPath = join(filepath.Dir(appDir), "/../Resources/chipper/whisper.cpp/models/") // macos
 		ApiConfigPath = join(podDir, ApiConfigPath)
 		CertPath = join(podDir, "./certs/cert.crt")
 		KeyPath = join(podDir, "./certs/cert.key")
@@ -378,7 +378,7 @@ func LoadIntents() ([]JsonIntent, error) {
 	var path string
 	if runtime.GOOS == "darwin" && Packaged {
 		appPath, _ := os.Executable()
-		path = filepath.Dir(appPath) + "/../Frameworks/chipper/"
+		path = filepath.Dir(appPath) + "/../Resources/chipper/"
 	} else if runtime.GOOS == "android" || runtime.GOOS == "ios" {
 		path = AndroidPath + "/static/"
 	} else {

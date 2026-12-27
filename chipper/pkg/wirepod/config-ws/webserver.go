@@ -351,7 +351,7 @@ func updateAvailable(installed, latest string) bool {
 	return len(b) > len(a)
 }
 
-// appDownload is where the newest Android or Windows app is; empty where wire-pod updates itself
+// appDownload is where the newest Android, Windows or Mac app is; empty where wire-pod updates itself
 func appDownload() string {
 	const latest = "https://github.com/bornaradusin/wire-pod/releases/latest/download/"
 	switch {
@@ -359,6 +359,8 @@ func appDownload() string {
 		return latest + "WirePod-android.apk"
 	case runtime.GOOS == "windows" && vars.Packaged:
 		return latest + "WirePodInstaller.exe"
+	case runtime.GOOS == "darwin" && vars.Packaged:
+		return latest + "WirePod-mac.dmg"
 	}
 	return ""
 }
@@ -467,7 +469,7 @@ func StartWebServer() {
 	var webRoot http.Handler
 	if runtime.GOOS == "darwin" && vars.Packaged {
 		appPath, _ := os.Executable()
-		webRoot = http.FileServer(http.Dir(filepath.Dir(appPath) + "/../Frameworks/chipper/webroot"))
+		webRoot = http.FileServer(http.Dir(filepath.Dir(appPath) + "/../Resources/chipper/webroot"))
 	} else if runtime.GOOS == "android" || runtime.GOOS == "ios" {
 		webRoot = http.FileServer(http.Dir(vars.AndroidPath + "/static/webroot"))
 	} else {

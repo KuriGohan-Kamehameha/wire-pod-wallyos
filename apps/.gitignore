@@ -5,3 +5,6 @@
 /windows/*.exe
 /windows/*.zip
 /windows/*/app.syso
+/macos/libs/
+/macos/build/
+/macos/*.dmg
