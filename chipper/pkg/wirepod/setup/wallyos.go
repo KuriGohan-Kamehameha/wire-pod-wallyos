@@ -294,6 +294,7 @@ func WallyOSAPI(w http.ResponseWriter, r *http.Request) {
 		writeJSON(w, map[string]any{
 			"platform": runtime.GOOS,
 			"epconfig": vars.Config().Server.EPConfig,
+			"address":  net.JoinHostPort(vars.GetOutboundIP().String(), vars.Config().Server.Port),
 			"language": vars.Config().STT.Language,
 			"unit":     vars.Config().Weather.Unit,
 		})

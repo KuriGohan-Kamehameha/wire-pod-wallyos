@@ -103,6 +103,9 @@
     return 0;
   }
 
+  // from WallyOS 1.3.9 (3.0.2.127d) a robot takes wire-pod's address together with the session key
+  const TAKES_ADDRESS = 127;
+
   /* ---------- loading the Bluetooth code ---------- */
 
   let libs = null;
@@ -479,16 +482,21 @@
       return fail("pod", "This robot can't be connected in his current mode.", ["Wait until he has fully restarted.", "Double-press his back button and pair again."], pair, "Pair again");
     }
     if (!S.server) S.server = await fetch("/api-wallyos/server_info", { cache: "no-store" }).then((r) => r.json()).catch(() => ({}));
-    // IP mode: the robot needs this wire-pod's address and certificate first (copied by wire-pod over SSH)
-    if (S.server.epconfig === false && !S.podCopied) return podCopyOffer();
+    const ipMode = S.server.epconfig === false;
+    // tell him where this wire-pod is; he gets its certificate himself and remembers both
+    const address = wallyBuild(S.robot && S.robot.version) >= TAKES_ADDRESS ? (ipMode ? S.server.address : "escapepod.local") : "";
+    // older software in IP mode: wire-pod copies its address and certificate over SSH first
+    if (ipMode && !S.podCopied && (!address || S.addressFailed)) return podCopyOffer();
     let guid = "", last = "";
-    const how = S.server.epconfig === false
-      ? "The robot connects to this wire-pod at the address wire-pod gave him."
+    const how = ipMode
+      ? "The robot connects to this wire-pod at " + (S.podCopied || !address ? "the address wire-pod gave him." : address + ".")
       : "The robot finds this wire-pod by the name it announces in your network (escapepod.local).";
     for (let i = 0; i < 5 && !guid; i++) {
       progress(i ? `Looking for this wire-pod again (${i + 1} of 5)...` : "Connecting the robot to this wire-pod...", null, how);
       try {
-        const m = await timeout(S.rts.doAnkiAuth(WIREPOD_KEY), 40000, "Connecting to wire-pod");
+        // with a name he may know already, every second try leaves the address out
+        const withAddress = address && !S.podCopied && (ipMode || i % 2 === 0);
+        const m = await timeout(S.rts.doAnkiAuth(WIREPOD_KEY + (withAddress ? "@" + address : "")), 40000, "Connecting to wire-pod");
         if (m.value.success) guid = m.value.clientTokenGuid;
         else last = "status " + m.value.statusCode;
       } catch (e) {
@@ -497,6 +505,7 @@
       if (!guid) await sleep(5000);
     }
     if (!guid) {
+      S.addressFailed = !!address && ipMode;
       const tips = ["Check the robot and this wire-pod are on the same network.", "Restart wire-pod (Updates & look), wait a minute, then press Try again."];
       if (S.server.epconfig !== false) tips.push("Some routers block names like escapepod.local. This wire-pod then has to use its IP address instead.");
       return fail("pod", "The robot couldn't reach this wire-pod (" + last + ").", tips, connectPod);
@@ -660,7 +669,7 @@
 
   function startOver() {
     if (S) { S.expectDrop = true; disconnect(); }
-    S = { steps: {}, latest: S && S.latest, server: S && S.server, vb: null, rts: null, robot: null, esn: "", expectDrop: false, podCopied: false };
+    S = { steps: {}, latest: S && S.latest, server: S && S.server, vb: null, rts: null, robot: null, esn: "", expectDrop: false, podCopied: false, addressFailed: false };
     renderSteps();
     intro();
   }
