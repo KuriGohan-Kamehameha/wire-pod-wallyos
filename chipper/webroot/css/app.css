@@ -160,10 +160,10 @@ canvas.chart { width: 100%; height: 160px; background: var(--sunk); border-radiu
 .pack.on b { color: var(--accent); }
 .pack:disabled { opacity: .45; cursor: not-allowed; }
 .lights { display: flex; flex-direction: column; gap: 8px; margin: 10px 0; }
-.light { display: grid; grid-template-columns: minmax(120px, 1fr) 52px minmax(180px, 2fr) 52px; gap: 10px; align-items: center; padding: 8px 12px; border-radius: 10px; background: var(--sunk); }
-.light input[type=color] { width: 52px; height: 40px; padding: 2px; border: 1px solid var(--line2); border-radius: 8px; background: var(--card); cursor: pointer; }
-.light input[type=color]:disabled { opacity: .3; cursor: not-allowed; }
-.light .field { width: 100%; }
+.lightrow { display: grid; grid-template-columns: minmax(120px, 1fr) 52px minmax(180px, 2fr) 52px; gap: 10px; align-items: center; padding: 8px 12px; border-radius: 10px; background: var(--sunk); }
+.lightrow input[type=color] { width: 52px; height: 40px; padding: 2px; border: 1px solid var(--line2); border-radius: 8px; background: var(--card); cursor: pointer; }
+.lightrow input[type=color]:disabled { opacity: .3; cursor: not-allowed; }
+.lightrow .field { width: 100%; }
 .field.mono { font-family: ui-monospace, Consolas, monospace; }
 
 /* log */
@@ -228,6 +228,6 @@ details.adv summary { cursor: pointer; color: var(--text2); min-height: 32px; }
   .bs-grid { grid-template-columns: minmax(0, 1fr); }
   .bs-grid #bsStepsCard { order: 2; }
   .btn.big { width: 100%; }
-  .light { grid-template-columns: 1fr 52px 52px; }
-  .light select { grid-column: 1 / -1; grid-row: 2; }
+  .lightrow { grid-template-columns: 1fr 52px 52px; }
+  .lightrow select { grid-column: 1 / -1; grid-row: 2; }
 }

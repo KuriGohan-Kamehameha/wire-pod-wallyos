@@ -375,7 +375,7 @@ function fillCustom() {
     col2.setAttribute("aria-label", st.name + " second colour");
     col2.title = "Second colour (⇄ patterns) or the colour of the dim half";
     const pat = patternSelect(c.pattern);
-    const row = el("div", { className: "light" }, [el("span", { textContent: st.name }), col, pat, col2]);
+    const row = el("div", { className: "lightrow" }, [el("span", { textContent: st.name }), col, pat, col2]);
     row.dataset.state = st.id;
     row.dataset.color2 = c.color2 ? "1" : "";
     const sync = () => {
@@ -392,7 +392,7 @@ function fillCustom() {
 
 async function saveCustom() {
   const custom = {};
-  $("customList").querySelectorAll(".light").forEach((row) => {
+  $("customList").querySelectorAll(".lightrow").forEach((row) => {
     const [col, pat, col2] = [row.querySelector("input"), row.querySelector("select"), row.querySelectorAll("input")[1]];
     if (!pat.value) return;
     const c = { color: col.value.slice(1).toUpperCase(), pattern: pat.value };
