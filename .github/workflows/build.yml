@@ -256,6 +256,16 @@ jobs:
           name: WirePod-mac
           path: apps/macos/WirePod-mac.dmg
           retention-days: 7
+      # here, because a second Mac with an Apple chip can take very long to get
+      - name: Install it on this Mac, set it up and start it again
+        timeout-minutes: 10
+        run: bash apps/macos/test.sh apps/macos/WirePod-mac.dmg "${{ needs.prepare.outputs.version }}"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: mac-screens-apple
+          path: shots
+          retention-days: 1
       - name: Delete old caches
         continue-on-error: true
         env:
@@ -266,14 +276,10 @@ jobs:
               gh api -X DELETE "repos/$GITHUB_REPOSITORY/actions/caches/$id" >/dev/null && echo "deleted old cache $id"
           done
 
-  # installs the app on a real Mac with an Apple chip and one with an Intel chip, sets it up and starts it again
+  # the same on a Mac with an Intel chip
   mac-test:
     needs: [prepare, mac]
-    strategy:
-      fail-fast: false
-      matrix:
-        runner: [macos-15, macos-15-intel]   # macos-26 can take very long to get
-    runs-on: ${{ matrix.runner }}
+    runs-on: macos-15-intel
     timeout-minutes: 15
     steps:
       - uses: actions/checkout@v4
@@ -286,7 +292,7 @@ jobs:
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: mac-screens-${{ matrix.runner }}
+          name: mac-screens-intel
           path: shots
           retention-days: 1
 
