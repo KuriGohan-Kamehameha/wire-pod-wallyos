@@ -20,7 +20,7 @@ A voice for Vector. This build of [wire-pod](https://github.com/kercre123/wire-p
 - **WallyOS robot page** — settings for [WallyOS](https://github.com/bornaradusin/WallyOS) robots, including bedtime and wake-up time, style switches, scan lines, face overlays (also your own picture), one-click WallyOS updates, restart and power off.
 - **Ask about what he sees from Lua** — `describeCamera("question")` takes one photo and returns the AI's answer for your scripts.
 - **Ready-made builds** — x86-64 and 64-bit ARM downloads, with checksum checks and rollback if startup fails.
-- **Weekly upstream sync** — tracks official wire-pod updates.
+- **Daily upstream sync** — tracks official wire-pod updates.
 
 See the [wiki](https://github.com/bornaradusin/wire-pod/wiki) for installation, Whisper configuration, updates and full credits.
 

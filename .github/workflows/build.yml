@@ -1,15 +1,20 @@
 name: Build
 
-# Builds chipper-whisper (wire-pod with Whisper speech-to-text) for x86-64 and 64-bit ARM on
-# every push to main. When the newest release-notes/<version>.md has no release yet, it also
+# Builds chipper-whisper (wire-pod with Whisper speech-to-text) for x86-64 and 64-bit ARM, the Android app
+# and the Windows app, and runs the tests, on every push to main. Run it by hand with a version number for
+# test builds of the apps (kept 7 days, never released). When the newest release-notes/<version>.md has no release yet, it also
 # publishes release v<version> ("wire-pod <version>", notes from that file) that
 # update-release.sh installs. A new version is made by adding its release-notes file.
 on:
   workflow_dispatch:
+    inputs:
+      version:
+        description: Version number for a test build (nothing is released)
+        required: false
   workflow_call:
   push:
     branches: [main]
-    paths: ['chipper/**', 'release-notes/**', 'update-release.sh', '.github/workflows/build.yml']
+    paths: ['chipper/**', 'apps/**', 'release-notes/**', 'update-release.sh', '.github/workflows/build.yml']
 
 permissions:
   contents: write
@@ -34,8 +39,16 @@ jobs:
       - id: v
         env:
           GH_TOKEN: ${{ github.token }}
+          TEST_VERSION: ${{ inputs.version }}
         run: |
           echo "sha=$(git rev-parse HEAD)" >> "$GITHUB_OUTPUT"
+          if [ -n "$TEST_VERSION" ]; then
+            [[ "$TEST_VERSION" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]] || { echo "Not a version number"; exit 1; }
+            echo "version=$TEST_VERSION" >> "$GITHUB_OUTPUT"
+            echo "publish=false" >> "$GITHUB_OUTPUT"
+            echo "Test build $TEST_VERSION, not released." >> "$GITHUB_STEP_SUMMARY"
+            exit 0
+          fi
           version=$(ls release-notes | sed -n 's/^\([0-9]*\.[0-9]*\.[0-9]*\)\.md$/\1/p' | sort -V | tail -1)
           echo "version=$version" >> "$GITHUB_OUTPUT"
           if [ -n "$version" ] && ! gh release view "v$version" >/dev/null 2>&1; then
@@ -78,8 +91,101 @@ jobs:
           name: chipper-whisper-linux-${{ matrix.arch }}
           path: chipper-whisper-linux-${{ matrix.arch }}
 
+  test:
+    needs: prepare
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ needs.prepare.outputs.sha }}
+      - uses: actions/setup-go@v5
+        with:
+          go-version: '1.22'
+          cache-dependency-path: chipper/go.sum
+      - name: Install libopus and vosk
+        run: |
+          sudo apt-get update -qq && sudo apt-get install -y -qq libopus-dev pkg-config
+          curl -fsSL --retry 3 -o vosk.zip https://github.com/alphacep/vosk-api/releases/download/v0.3.45/vosk-linux-x86_64-0.3.45.zip
+          unzip -q vosk.zip -d "$RUNNER_TEMP" && mv "$RUNNER_TEMP/vosk-linux-x86_64-0.3.45" "$RUNNER_TEMP/vosk"
+      - name: Test
+        working-directory: chipper
+        run: |
+          export CGO_CFLAGS="-I$RUNNER_TEMP/vosk" CGO_LDFLAGS="-L$RUNNER_TEMP/vosk" LD_LIBRARY_PATH="$RUNNER_TEMP/vosk"
+          go test -tags nolibopusfile ./pkg/webguard ./pkg/vars ./pkg/scripting ./pkg/servers/... ./pkg/wirepod/sdkapp \
+            ./pkg/wirepod/ttr ./pkg/wirepod/preqs ./pkg/wirepod/config-ws ./pkg/wirepod/setup ./pkg/initwirepod
+
+  android:
+    needs: prepare
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ needs.prepare.outputs.sha }}
+      - uses: actions/setup-go@v5
+        with:
+          go-version: '1.27.5'
+          cache-dependency-path: apps/go.sum
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - name: Android tools
+        run: |
+          SM="$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager"
+          (yes || true) | "$SM" --licenses >/dev/null
+          "$SM" "ndk;23.2.8568313" "build-tools;34.0.0" "platforms;android-34" >/dev/null
+          echo "ANDROID_NDK=$ANDROID_HOME/ndk/23.2.8568313" >> "$GITHUB_ENV"
+          echo "BUILD_TOOLS=$ANDROID_HOME/build-tools/34.0.0" >> "$GITHUB_ENV"
+          echo "ANDROID_JAR=$ANDROID_HOME/platforms/android-34/android.jar" >> "$GITHUB_ENV"
+      - name: Build and sign
+        env:
+          KEYSTORE_B64: ${{ secrets.ANDROID_KEYSTORE_B64 }}
+          KEYSTORE_PASS: ${{ secrets.ANDROID_KEYSTORE_PASS }}
+          VERSION: ${{ needs.prepare.outputs.version }}
+        run: |
+          [ -n "$KEYSTORE_B64" ] || { echo "The signing key secrets are missing"; exit 1; }
+          umask 077; mkdir -p "$RUNNER_TEMP/key"; trap 'rm -rf "${RUNNER_TEMP:?}/key"' EXIT
+          printf %s "$KEYSTORE_B64" | base64 -d > "$RUNNER_TEMP/key/ks.jks"
+          printf '%s\n' "$KEYSTORE_PASS" > "$RUNNER_TEMP/key/pass"
+          export KEYSTORE="$RUNNER_TEMP/key/ks.jks" KEYSTORE_PASS_FILE="$RUNNER_TEMP/key/pass"
+          bash apps/android/build.sh "$VERSION"
+          # users can only update when the key stays the same
+          "$BUILD_TOOLS/apksigner" verify --print-certs apps/android/WirePod-android.apk | grep -q 7204b1f3d2fe0a730fd5ca3d6ff2ac9b1ccd2a2f406f6a42a0ef15804e594b84
+      - uses: actions/upload-artifact@v4
+        with:
+          name: WirePod-android
+          path: apps/android/WirePod-android.apk
+          retention-days: 7
+
+  windows:
+    needs: prepare
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ needs.prepare.outputs.sha }}
+      - uses: actions/setup-go@v5
+        with:
+          go-version: '1.27.5'
+          cache-dependency-path: apps/go.sum
+      - uses: actions/cache@v4
+        with:
+          path: apps/windows/libs
+          key: windows-libs-${{ hashFiles('apps/windows/build.sh') }}
+      - name: Build
+        run: |
+          sudo apt-get update -qq && sudo apt-get install -y -qq mingw-w64 zip unzip
+          bash apps/windows/build.sh "${{ needs.prepare.outputs.version }}"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: WirePod-windows
+          path: |
+            apps/windows/WirePodInstaller.exe
+            apps/windows/wire-pod-win-amd64.zip
+          retention-days: 7
+
   release:
-    needs: [prepare, build]
+    needs: [prepare, build, test, android, windows]
     if: needs.prepare.outputs.publish == 'true'
     runs-on: ubuntu-latest
     steps:
@@ -96,7 +202,11 @@ jobs:
           VERSION: ${{ needs.prepare.outputs.version }}
           SHA: ${{ needs.prepare.outputs.sha }}
         run: |
-          cd out && sha256sum chipper-whisper-linux-* > SHA256SUMS && cd ..
+          cd out
+          for f in chipper-whisper-linux-amd64 chipper-whisper-linux-arm64 WirePod-android.apk WirePodInstaller.exe wire-pod-win-amd64.zip; do
+            [ -s "$f" ] || { echo "missing $f"; exit 1; }
+          done
+          sha256sum * > SHA256SUMS && cd ..
           gh release create "v$VERSION" out/* --target "$SHA" --title "wire-pod $VERSION" \
             --notes-file "release-notes/$VERSION.md" --latest --discussion-category Announcements
           gh workflow run wiki-release-notes.yml --ref "${{ github.ref_name }}" -R "$GITHUB_REPOSITORY"

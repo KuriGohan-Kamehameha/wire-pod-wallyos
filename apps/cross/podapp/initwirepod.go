@@ -1,0 +1,249 @@
+package podapp
+
+import (
+	"crypto/tls"
+	"fmt"
+	"net"
+	"net/http"
+	"os"
+	"strings"
+
+	"github.com/getlantern/systray"
+	"github.com/kercre123/wire-pod/chipper/pkg/initwirepod"
+	"github.com/kercre123/wire-pod/chipper/pkg/logger"
+	"github.com/kercre123/wire-pod/chipper/pkg/mdnshandler"
+	"github.com/kercre123/wire-pod/chipper/pkg/vars"
+	"github.com/kercre123/wire-pod/chipper/pkg/webguard"
+	wpweb "github.com/kercre123/wire-pod/chipper/pkg/wirepod/config-ws"
+	wp "github.com/kercre123/wire-pod/chipper/pkg/wirepod/preqs"
+	"github.com/kercre123/wire-pod/chipper/pkg/wirepod/robotlog"
+	sdkWeb "github.com/kercre123/wire-pod/chipper/pkg/wirepod/sdkapp"
+	ttr "github.com/kercre123/wire-pod/chipper/pkg/wirepod/ttr"
+	"github.com/ncruces/zenity"
+	"github.com/soheilhy/cmux"
+)
+
+var serverOne cmux.CMux
+var serverTwo cmux.CMux
+var listenerOne net.Listener
+var listenerTwo net.Listener
+var voiceProcessor *wp.Server
+
+var NotSetUp string = "Wire-pod is not setup. Use the webserver at port " + vars.WebPort + " to set up wire-pod."
+
+func NeedsSetupMsg() {
+	go func() {
+		err := zenity.Info(
+			getNeedsSetupMsg(),
+			zenity.Icon(mBoxIcon()),
+			zenity.Title(mBoxTitle),
+			zenity.ExtraButton("Open browser"),
+			zenity.OKLabel("OK"),
+		)
+		if err != nil {
+			if err == zenity.ErrExtraButton {
+				openBrowser("http://" + vars.GetOutboundIP().String() + ":" + vars.WebPort)
+			}
+		}
+	}()
+}
+
+func ErrMsg(err error) {
+	zenity.Error("wire-pod has run into an issue. The program will now exit. Error details: "+err.Error(),
+		zenity.ErrorIcon,
+		zenity.Title(mBoxTitle))
+	ExitProgram(1)
+}
+
+// grpcServer *grpc.Servervar
+var chipperServing bool = false
+
+func serveOk(w http.ResponseWriter, r *http.Request) {
+	fmt.Fprintf(w, "ok")
+}
+
+func httpServe(l net.Listener) error {
+	mux := http.NewServeMux()
+	mux.HandleFunc("/ok:80", serveOk)
+	mux.HandleFunc("/ok", serveOk)
+	s := &http.Server{
+		Handler: mux,
+	}
+	return s.Serve(l)
+}
+
+func grpcServe(l net.Listener, p *wp.Server) error {
+	return initwirepod.NewGRPCServer(p).Serve(l)
+}
+
+func BeginWirepodSpecific(sttInitFunc func() error, sttHandlerFunc interface{}, voiceProcessorName string) error {
+	logger.Init()
+
+	// begin wirepod stuff
+	vars.Init()
+	go ttr.StartReminders()
+	var err error
+	voiceProcessor, err = wp.New(sttInitFunc, sttHandlerFunc, voiceProcessorName)
+	wpweb.SttInitFunc = sttInitFunc
+	go sdkWeb.BeginServer()
+	robotlog.Start()
+	go mdnshandler.AdvertiseWirePod(webguard.InstanceID(), vars.Version)
+	http.HandleFunc("/api-chipper/", ChipperHTTPApi)
+	if err != nil {
+		return err
+	}
+	return nil
+}
+
+func StartFromProgramInit(sttInitFunc func() error, sttHandlerFunc interface{}, voiceProcessorName string) {
+	err := BeginWirepodSpecific(sttInitFunc, sttHandlerFunc, voiceProcessorName)
+	if err != nil {
+		logger.Println("Wire-pod is not setup. Use the webserver at port " + vars.WebPort + " to set up wire-pod.")
+		vars.UpdateConfig(func(c *vars.APIConfig) {
+			c.PastInitialSetup = false
+		})
+		vars.WriteConfigToDisk()
+		NeedsSetupMsg()
+		systray.SetTooltip("wire-pod must be set up at http://" + vars.GetOutboundIP().String() + ":" + vars.WebPort)
+	} else if !vars.Config().PastInitialSetup {
+		logger.Println("Wire-pod is not setup. Use the webserver at port " + vars.WebPort + " to set up wire-pod.")
+		NeedsSetupMsg()
+		systray.SetTooltip("wire-pod must be set up at http://" + vars.GetOutboundIP().String() + ":" + vars.WebPort)
+	} else if vars.Config().STT.Service == "vosk" && vars.Config().STT.Language == "" {
+		logger.Println("\033[33m\033[1mLanguage value is blank, but STT service is Vosk. Reinitiating setup process.\033[0m")
+		logger.Println("Wire-pod is not setup. Use the webserver at port " + vars.WebPort + " to set up wire-pod.")
+		NeedsSetupMsg()
+		systray.SetTooltip("wire-pod must be set up at http://" + vars.GetOutboundIP().String() + ":" + vars.WebPort)
+		vars.UpdateConfig(func(c *vars.APIConfig) {
+			c.PastInitialSetup = false
+		})
+	} else {
+		go StartChipper(true)
+	}
+	// main thread is configuration ws
+	wpweb.StartWebServer()
+}
+
+func IfFileExist(name string) bool {
+	_, err := os.Stat(name)
+	if err != nil {
+		return false
+	}
+	return true
+}
+
+func RestartServer() {
+	if chipperServing {
+		serverOne.Close()
+		listenerOne.Close()
+		// port 8084 is only open in Escape Pod mode
+		if serverTwo != nil {
+			serverTwo.Close()
+			listenerTwo.Close()
+			serverTwo, listenerTwo = nil, nil
+		}
+	}
+	go StartChipper(false)
+}
+
+func StartChipper(fromInit bool) {
+	cfg := vars.Config()
+	if cfg.Server.EPConfig {
+		go mdnshandler.PostmDNS()
+	}
+	// load certs
+	var certPub []byte
+	var certPriv []byte
+	if cfg.Server.EPConfig {
+		certPub, _ = os.ReadFile("./epod/ep.crt")
+		certPriv, _ = os.ReadFile("./epod/ep.key")
+		vars.ChipperKey = certPriv
+		vars.ChipperCert = certPub
+	} else {
+		if !vars.ChipperKeysLoaded {
+			var err error
+			certPub, _ = os.ReadFile(vars.CertPath)
+			certPriv, err = os.ReadFile(vars.KeyPath)
+			if err != nil {
+				logger.Println("Unable to read certificates. wire-pod is not setup.")
+				logger.Println(err)
+				ErrMsg(err)
+				ExitProgram(1)
+				return
+			}
+			vars.ChipperKey = certPriv
+			vars.ChipperCert = certPub
+		}
+	}
+
+	logger.Println("Initiating TLS listener, cmux, gRPC handler, and REST handler")
+	cert, err := tls.X509KeyPair(vars.ChipperCert, vars.ChipperKey)
+	if err != nil {
+		ErrMsg(err)
+		logger.Println(err)
+		ExitProgram(1)
+	}
+	logger.Println("Starting chipper server at port " + cfg.Server.Port)
+	listenerOne, err = tls.Listen("tcp", ":"+cfg.Server.Port, &tls.Config{
+		Certificates: []tls.Certificate{cert},
+		ClientAuth:   tls.RequestClientCert,
+	})
+	if err != nil {
+		ErrMsg(err)
+		fmt.Println(err)
+		ExitProgram(1)
+	}
+	serverOne = cmux.New(listenerOne)
+	grpcListenerOne := serverOne.Match(cmux.HTTP2())
+	httpListenerOne := serverOne.Match(cmux.HTTP1Fast())
+	go grpcServe(grpcListenerOne, voiceProcessor)
+	go httpServe(httpListenerOne)
+
+	if cfg.Server.EPConfig && os.Getenv("NO8084") != "true" {
+		logger.Println("Starting chipper server at port 8084 for 2.0.1 compatibility")
+		listenerTwo, err = tls.Listen("tcp", ":8084", &tls.Config{
+			Certificates: []tls.Certificate{cert},
+			ClientAuth:   tls.RequestClientCert,
+		})
+		if err != nil {
+			ErrMsg(err)
+			fmt.Println(err)
+			ExitProgram(1)
+		}
+		serverTwo = cmux.New(listenerTwo)
+		grpcListenerTwo := serverTwo.Match(cmux.HTTP2())
+		httpListenerTwo := serverTwo.Match(cmux.HTTP1Fast())
+		go grpcServe(grpcListenerTwo, voiceProcessor)
+		go httpServe(httpListenerTwo)
+	}
+
+	systray.SetTooltip("wire-pod is running.\n" + "http://" + vars.GetOutboundIP().String() + ":" + vars.WebPort)
+	var discrete bool
+	if len(os.Args) > 1 {
+		if strings.Contains(os.Args[1], "-d") {
+			discrete = true
+		}
+	}
+	if fromInit && !discrete {
+		go zenity.Info(
+			mBoxSuccess,
+			zenity.Icon(mBoxIcon()),
+			zenity.Title(mBoxTitle),
+		)
+	}
+	fmt.Println("\033[33m\033[1mwire-pod started successfully!\033[0m")
+
+	chipperServing = true
+	one, two := serverOne, serverTwo
+	if two != nil {
+		go one.Serve()
+		two.Serve()
+	} else {
+		one.Serve()
+	}
+	logger.Println("Stopping chipper server")
+	// a restart may already have put a new server in place
+	if serverOne == one {
+		chipperServing = false
+	}
+}

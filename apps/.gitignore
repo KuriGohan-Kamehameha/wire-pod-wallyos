@@ -1,0 +1,7 @@
+/android/build/
+/android/static.zip
+/android/*.apk
+/windows/libs/
+/windows/*.exe
+/windows/*.zip
+/windows/*/app.syso
