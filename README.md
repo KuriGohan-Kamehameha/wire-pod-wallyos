@@ -2,9 +2,9 @@
 
 # wire-pod
 
-A voice for Vector. This build of [wire-pod](https://github.com/kercre123/wire-pod) brings voice commands to Anki / Digital Dream Labs Vector 1.0 and 2.0, with local Whisper support and ready-made downloads.
+The free server your Vector talks to. It understands what you say, answers your questions and holds his settings. This build works with any Vector and goes with [WallyOS](https://github.com/bornaradusin/WallyOS).
 
-[**Installation & setup**](https://github.com/bornaradusin/wire-pod/wiki#install) · [**Downloads**](https://github.com/bornaradusin/wire-pod/releases) · [**Wiki**](https://github.com/bornaradusin/wire-pod/wiki)
+[**Install**](https://github.com/bornaradusin/wire-pod/wiki/Install) · [**Features**](https://github.com/bornaradusin/wire-pod/wiki/Features) · [**Wiki**](https://github.com/bornaradusin/wire-pod/wiki) · [**Downloads**](https://github.com/bornaradusin/wire-pod/releases)
 
 <p align="right">
   <a href="https://www.buymeacoffee.com/bornaradusin">
@@ -13,22 +13,23 @@ A voice for Vector. This build of [wire-pod](https://github.com/kercre123/wire-p
   <sub>☕ All support goes to the Claude subscription and other costs that keep these projects going. Every coffee helps keep the updates coming. Thank you!</sub>
 </p>
 
-## Highlights
+## What it does
 
-- **Your own Whisper server** — use a local, OpenAI-compatible transcription endpoint.
-- **More natural listening** — longer speech and silence thresholds help keep commands from being cut short.
-- **WallyOS robot page** — settings for [WallyOS](https://github.com/bornaradusin/WallyOS) robots, including bedtime and wake-up time, style switches, scan lines, face overlays (also your own picture), one-click WallyOS updates, restart and power off.
-- **Ask about what he sees from Lua** — `describeCamera("question")` takes one photo and returns the AI's answer for your scripts.
-- **Ready-made builds** — x86-64 and 64-bit ARM downloads, with checksum checks and rollback if startup fails.
+- **Voice at home:** speech recognition on your own machine, with Vosk or your own Whisper server. [More](https://github.com/bornaradusin/wire-pod/wiki/Features#listening)
+- **AI answers:** he answers questions, describes what he sees and sets reminders. [More](https://github.com/bornaradusin/wire-pod/wiki/Features#ai-answers)
+- **A page for each robot:** settings, camera, driving and WallyOS updates, also on your phone. [More](https://github.com/bornaradusin/wire-pod/wiki/Features#his-page)
+- **Easy robot setup:** pairs a Vector over Bluetooth, installs WallyOS and connects him.
+- **Home Assistant:** messages, announcements, sensors and settings. [More](https://github.com/bornaradusin/WallyOS/wiki/Home-Assistant)
 
-See the [wiki](https://github.com/bornaradusin/wire-pod/wiki) for installation, Whisper configuration, updates and full credits.
+## Get started
+
+1. [Install wire-pod](https://github.com/bornaradusin/wire-pod/wiki/Install) on an Android phone or a Linux machine.
+2. Open its page, then **Robots → Set up a new robot**.
 
 ## Community
 
-Join the [Discussions](https://github.com/bornaradusin/wire-pod/discussions): suggest and vote on [ideas](https://github.com/bornaradusin/wire-pod/discussions/categories/ideas), get [help with setup](https://github.com/bornaradusin/wire-pod/discussions/categories/q-a) and [show your setup](https://github.com/bornaradusin/wire-pod/discussions/categories/show-and-tell). New releases are announced there too. Something broken? [Report a bug](https://github.com/bornaradusin/wire-pod/issues/new/choose).
+[Ideas, questions and setups](https://github.com/bornaradusin/wire-pod/discussions) · [Report a bug](https://github.com/bornaradusin/wire-pod/issues/new/choose)
 
 ## Credits & license
 
-**Author of this build:** [bornaradusin](https://github.com/bornaradusin)
-
-Built on [kercre123’s wire-pod](https://github.com/kercre123/wire-pod), with thanks to Digital Dream Labs and all upstream contributors. [Full credits](https://github.com/bornaradusin/wire-pod/wiki#credits) · [License](LICENSE)
+By [bornaradusin](https://github.com/bornaradusin), built on [kercre123's wire-pod](https://github.com/kercre123/wire-pod), with thanks to Digital Dream Labs and all contributors. [Full credits](https://github.com/bornaradusin/wire-pod/wiki#credits) · [License](LICENSE)

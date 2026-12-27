@@ -15,3 +15,14 @@ func TestUpdateAvailable(t *testing.T) {
 		}
 	}
 }
+
+func TestSameCommit(t *testing.T) {
+	for _, c := range []struct {
+		a, b string
+		want bool
+	}{{"fe15442", "fe15442", true}, {"fe154421", "fe15442\n", true}, {"fe15442", "213093a", false}, {"", "213093a", false}} {
+		if got := sameCommit(c.a, c.b); got != c.want {
+			t.Errorf("sameCommit(%q, %q) = %v", c.a, c.b, got)
+		}
+	}
+}

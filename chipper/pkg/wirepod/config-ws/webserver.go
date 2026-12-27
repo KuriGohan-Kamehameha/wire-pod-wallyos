@@ -390,7 +390,7 @@ func handleGetVersionInfo(w http.ResponseWriter) {
 	if err == nil {
 		installedVer = strings.TrimSpace(string(ver))
 	}
-	currentVer, err := GetLatestReleaseTag("kercre123", "WirePod")
+	currentVer, err := GetLatestReleaseTag("bornaradusin", "wire-pod")
 	if err != nil {
 		http.Error(w, "error communicating with github (ver): "+err.Error(), http.StatusInternalServerError)
 		return
@@ -414,9 +414,9 @@ func handleGetVersionInfo(w http.ResponseWriter) {
 	}
 	var uAvail bool
 	if fromSource {
-		uAvail = vars.CommitSHA != strings.TrimSpace(currentCommit)
+		uAvail = !sameCommit(vars.CommitSHA, currentCommit)
 	} else {
-		uAvail = installedVer != strings.TrimSpace(currentVer)
+		uAvail = updateAvailable(strings.TrimPrefix(installedVer, "v"), strings.TrimPrefix(strings.TrimSpace(currentVer), "v"))
 	}
 	verInfo := VersionInfo{
 		FromSource:      fromSource,
@@ -428,6 +428,15 @@ func handleGetVersionInfo(w http.ResponseWriter) {
 	}
 	w.Header().Set("Content-Type", "application/json")
 	json.NewEncoder(w).Encode(verInfo)
+}
+
+// sameCommit compares two commit ids that may be shortened to different lengths
+func sameCommit(a, b string) bool {
+	a, b = strings.TrimSpace(a), strings.TrimSpace(b)
+	if a == "" || b == "" {
+		return a == b
+	}
+	return strings.HasPrefix(a, b) || strings.HasPrefix(b, a)
 }
 
 func handleGenerateCerts(w http.ResponseWriter) {
@@ -483,7 +492,7 @@ func StartWebServer() {
 
 func GetLatestCommitSha() (string, error) {
 	client := &http.Client{}
-	req, err := http.NewRequest("GET", "https://api.github.com/repos/kercre123/wire-pod/commits", nil)
+	req, err := http.NewRequest("GET", "https://api.github.com/repos/bornaradusin/wire-pod/commits", nil)
 	if err != nil {
 		return "", err
 	}
