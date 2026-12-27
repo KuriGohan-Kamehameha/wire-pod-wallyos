@@ -48,7 +48,7 @@ func (w *MacOS) Init() error {
 		zenity.Title("WirePod"),
 		zenity.OKLabel("Yes"),
 		zenity.CancelLabel("No"),
-		zenity.QuestionIcon,
+		zenity.Icon(filepath.Join(w.ResourcesPath(), "icons/png/podfull.png")),
 	)
 	if err == nil {
 		if err := w.RunPodAtStartup(true); err != nil {
