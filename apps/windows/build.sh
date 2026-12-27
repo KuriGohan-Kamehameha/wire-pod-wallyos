@@ -35,6 +35,7 @@ for p in cmd installer; do $HOST-windres $p/rc/app.rc -O coff -o $p/app.syso 2>/
 go build -tags nolibopusfile -ldflags "-H=windowsgui -w -s -X $V.Version=$VERSION -X $V.CommitSHA=$SHA" -o chipper.exe ./cmd
 go build -ldflags "-H=windowsgui -w -s" -o uninstall.exe ./uninstall
 go build -ldflags "-H=windowsgui -w -s" -o WirePodInstaller.exe ./installer
+go test -c -o installer-test.exe ./installer   # GitHub runs it on Windows
 
 TMP=$(mktemp -d); trap 'rm -rf "${TMP:?}"' EXIT
 D=$TMP/wire-pod/chipper; mkdir -p "$D" "$TMP/wire-pod/vector-cloud/build"

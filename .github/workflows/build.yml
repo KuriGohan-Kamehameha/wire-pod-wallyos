@@ -182,9 +182,29 @@ jobs:
             apps/windows/WirePodInstaller.exe
             apps/windows/wire-pod-win-amd64.zip
           retention-days: 7
+      - uses: actions/upload-artifact@v4
+        with:
+          name: windows-installer-test
+          path: apps/windows/installer-test.exe
+          retention-days: 1
+
+  # installs the app on a real Windows, starts it, installs over it and uninstalls it
+  windows-test:
+    needs: [prepare, windows]
+    runs-on: windows-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: '*indows*'
+          merge-multiple: true
+      - shell: bash
+        env:
+          WIREPOD_VERSION: ${{ needs.prepare.outputs.version }}
+        run: WIREPOD_ZIP="$(cygpath -w "$PWD/wire-pod-win-amd64.zip")" ./installer-test.exe -test.v -test.timeout 10m
 
   release:
-    needs: [prepare, build, test, android, windows]
+    needs: [prepare, build, test, android, windows, windows-test]
     if: needs.prepare.outputs.publish == 'true'
     runs-on: ubuntu-latest
     steps:
@@ -202,6 +222,7 @@ jobs:
           SHA: ${{ needs.prepare.outputs.sha }}
         run: |
           cd out
+          rm -f installer-test.exe
           for f in chipper-whisper-linux-amd64 chipper-whisper-linux-arm64 WirePod-android.apk WirePodInstaller.exe wire-pod-win-amd64.zip; do
             [ -s "$f" ] || { echo "missing $f"; exit 1; }
           done
