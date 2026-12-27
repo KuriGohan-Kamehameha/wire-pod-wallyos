@@ -1,6 +1,7 @@
 package main
 
 import (
+	"fmt"
 	"io"
 	"net"
 	"net/http"
@@ -45,6 +46,9 @@ func TestInstall(t *testing.T) {
 			t.Fatalf("start with Windows = %q, %v", v, err)
 		}
 	}
+	if _, err := os.Stat(startMenuShortcut); err == nil {
+		t.Fatal("there is a wire-pod shortcut already")
+	}
 	start := func() {
 		t.Helper()
 		if err := exec.Command(exe, "-d").Start(); err != nil {
@@ -81,6 +85,9 @@ func TestInstall(t *testing.T) {
 	}
 
 	install()
+	if _, err := os.Stat(startMenuShortcut); err != nil {
+		t.Fatalf("no Start menu shortcut: %v", err)
+	}
 	start()
 	resp, err := http.Get("http://127.0.0.1:8080/")
 	if err != nil || resp.StatusCode != http.StatusOK {
@@ -104,5 +111,35 @@ func TestInstall(t *testing.T) {
 	}
 	if v, err := cross_win.GetRegistryValueString(cross_win.StartupRunKey, "wire-pod"); err == nil {
 		t.Fatalf("still starts with Windows: %s", v)
+	}
+}
+
+// the shortcut failed now and then when Go moved the work to another thread halfway
+func TestShortcutEveryTime(t *testing.T) {
+	dir := t.TempDir()
+	stop := make(chan struct{})
+	defer close(stop)
+	for i := 0; i < 8; i++ { // as busy as the installer's window
+		go func() {
+			for {
+				select {
+				case <-stop:
+					return
+				default:
+					time.Sleep(50 * time.Microsecond)
+				}
+			}
+		}()
+	}
+	for i := 0; i < 300; i++ {
+		lnk := filepath.Join(dir, fmt.Sprint(i, ".lnk"))
+		done := make(chan error)
+		go func() { done <- createShortcut(lnk, os.Args[0]) }()
+		if err := <-done; err != nil {
+			t.Fatalf("shortcut %d: %v", i, err)
+		}
+		if _, err := os.Stat(lnk); err != nil {
+			t.Fatal(err)
+		}
 	}
 }

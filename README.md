@@ -23,7 +23,7 @@ The free server your Vector talks to. It understands what you say, answers your 
 
 ## Get started
 
-1. [Install wire-pod](https://github.com/bornaradusin/wire-pod/wiki/Install) on an Android phone or a Linux machine.
+1. [Install wire-pod](https://github.com/bornaradusin/wire-pod/wiki/Install) on an Android phone, a Windows computer or a Linux machine.
 2. Open its page, then **Robots → Set up a new robot**.
 
 ## Community

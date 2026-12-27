@@ -4,6 +4,7 @@ import (
 	"archive/zip"
 	"fmt"
 	"io"
+	"log"
 	"net/http"
 	"os"
 	"path/filepath"
@@ -131,7 +132,10 @@ func InstallWirePod(is InstallSettings) error {
 	UpdateInstallBar(90)
 
 	UpdateInstallStatus("Creating shortcut...")
-	CreateShortcut(is)
+	// wire-pod works without its shortcut, so this never stops the install
+	if err := CreateShortcut(is); err != nil {
+		log.Println(err)
+	}
 
 	UpdateInstallStatus("Creating firewall rules...")
 	AllowThroughFirewall(is)
