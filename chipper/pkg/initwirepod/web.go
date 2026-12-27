@@ -3,6 +3,7 @@ package initwirepod
 import (
 	"fmt"
 	"net/http"
+	"runtime"
 	"strconv"
 
 	"github.com/kercre123/wire-pod/chipper/pkg/logger"
@@ -24,7 +25,11 @@ func ChipperHTTPApi(w http.ResponseWriter, r *http.Request) {
 			fmt.Fprint(w, "error: must have port")
 			return
 		}
-		_, err := strconv.Atoi(port)
+		n, err := strconv.Atoi(port)
+		if err == nil && runtime.GOOS == "android" && n < 1024 {
+			fmt.Fprint(w, "error: on Android the port must be above 1024")
+			return
+		}
 		if err != nil {
 			fmt.Fprint(w, "error: port is invalid")
 			return

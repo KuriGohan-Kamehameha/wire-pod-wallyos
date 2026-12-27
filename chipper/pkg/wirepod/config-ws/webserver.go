@@ -11,6 +11,7 @@ import (
 	"path"
 	"path/filepath"
 	"runtime"
+	"strconv"
 	"strings"
 	"time"
 
@@ -372,6 +373,34 @@ func handleGetOTA(w http.ResponseWriter, r *http.Request) {
 	}
 }
 
+// updateAvailable: latest is a newer version than installed. Versions that aren't numbers only have to differ.
+func updateAvailable(installed, latest string) bool {
+	a, b := strings.Split(installed, "."), strings.Split(latest, ".")
+	for i := 0; i < len(a) && i < len(b); i++ {
+		x, errX := strconv.Atoi(a[i])
+		y, errY := strconv.Atoi(b[i])
+		if errX != nil || errY != nil {
+			return installed != latest
+		}
+		if x != y {
+			return y > x
+		}
+	}
+	return len(b) > len(a)
+}
+
+// appDownload is where the newest Android or Windows app is; empty where wire-pod updates itself
+func appDownload() string {
+	const latest = "https://github.com/bornaradusin/wire-pod/releases/latest/download/"
+	switch {
+	case runtime.GOOS == "android":
+		return latest + "WirePod-android.apk"
+	case runtime.GOOS == "windows" && vars.Packaged:
+		return latest + "WirePodInstaller.exe"
+	}
+	return ""
+}
+
 func handleGetVersionInfo(w http.ResponseWriter) {
 	// a release build of this fork compares itself with this fork's newest release, not the
 	// original wire-pod's newest commit (which a fork never matches)
@@ -389,7 +418,8 @@ func handleGetVersionInfo(w http.ResponseWriter) {
 			"installedcommit":  vars.CommitSHA,
 			"currentversion":   latest,
 			"currentcommit":    "",
-			"avail":            latest != vars.Version,
+			"avail":            updateAvailable(vars.Version, latest),
+			"download":         appDownload(),
 		})
 		return
 	}

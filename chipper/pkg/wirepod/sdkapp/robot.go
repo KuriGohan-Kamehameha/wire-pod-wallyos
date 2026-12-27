@@ -226,12 +226,24 @@ func newRobot(esn string) (*Robot, error) {
 	return r, nil
 }
 
+// current reports whether the robot still has the login and address this connection was made with. botconn
+// closes the old connection when they change, so it can't be used any more.
+func (r *Robot) current() bool {
+	info, err := botconn.Lookup(r.ESN)
+	return err == nil && info.GUID == r.GUID && info.Target == r.Target
+}
+
 func getRobot(serial string) (*Robot, error) {
 	esn := strings.ToLower(strings.TrimSpace(serial))
 	for {
 		robotsMu.Lock()
 		if r, ok := robots[esn]; ok {
 			robotsMu.Unlock()
+			if !r.current() {
+				logger.Println("Reconnecting to " + r.ESN + ": he was paired again or his address changed")
+				removeRobot(r)
+				continue
+			}
 			r.touch()
 			return r, nil
 		}

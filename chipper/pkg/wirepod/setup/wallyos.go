@@ -11,6 +11,7 @@ import (
 	"net"
 	"net/http"
 	"regexp"
+	"runtime"
 	"strconv"
 	"strings"
 	"sync"
@@ -291,6 +292,7 @@ func WallyOSAPI(w http.ResponseWriter, r *http.Request) {
 		return
 	case "/api-wallyos/server_info":
 		writeJSON(w, map[string]any{
+			"platform": runtime.GOOS,
 			"epconfig": vars.Config().Server.EPConfig,
 			"language": vars.Config().STT.Language,
 			"unit":     vars.Config().Weather.Unit,

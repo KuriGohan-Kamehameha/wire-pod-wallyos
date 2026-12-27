@@ -130,6 +130,9 @@ func writeBotInfoLocked() error {
 }
 
 func RecordBot(esn, ip, guid string) error {
+	if ip != "" {
+		MarkBotSeen(esn) // he just contacted wire-pod himself
+	}
 	botInfoMu.Lock()
 	defer botInfoMu.Unlock()
 	changed := false

@@ -75,6 +75,19 @@ function sendSetupInfo() {
     });
 }
 
+// Android doesn't let apps use port 443, so robots connect to the phone's address on another port
+function checkPlatform() {
+  fetch("/api-wallyos/server_info", { cache: "no-store" })
+    .then((response) => response.json())
+    .then((info) => {
+      if (info.platform !== "android") return;
+      document.getElementById("connSelection").value = "ip";
+      document.getElementById("portInput").value = "8443";
+      document.getElementById("section-conn").style.display = "none";
+    })
+    .catch(() => {});
+}
+
 function checkConn() {
   const connValue = document.getElementById("connSelection").value;
   document.getElementById("portViz").style.display = connValue === "ip" ? "block" : "none";
@@ -90,7 +103,7 @@ function setConn() {
   fetch(url)
     .then((response) => response.text())
     .then((response) => {
-      if (response) {
+      if (response && !response.startsWith("error")) {
         updateSetupStatus("Setup is complete! Wire-pod has started. Redirecting to main page...");
         setTimeout(() => window.location.href = "/", 3000);
       } else {

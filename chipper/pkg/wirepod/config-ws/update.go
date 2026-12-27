@@ -50,7 +50,7 @@ func handleUpdateNow(w http.ResponseWriter, r *http.Request) {
 	var cmd *exec.Cmd
 	switch {
 	case exec.Command("systemctl", "cat", "wire-pod-update.service").Run() == nil:
-		// the installed update service (also used by the weekly timer)
+		// the installed update service (also used by the daily timer)
 		cmd = exec.Command("systemctl", "start", "--no-block", "wire-pod-update.service")
 	case exec.Command("sh", "-c", "command -v systemd-run").Run() == nil:
 		cmd = exec.Command("systemd-run", "--unit=wire-pod-update-now", "--collect", script)

@@ -25,6 +25,7 @@ import (
 	wpweb "github.com/kercre123/wire-pod/chipper/pkg/wirepod/config-ws"
 	wp "github.com/kercre123/wire-pod/chipper/pkg/wirepod/preqs"
 	"github.com/kercre123/wire-pod/chipper/pkg/wirepod/robotlog"
+	botsetup "github.com/kercre123/wire-pod/chipper/pkg/wirepod/setup"
 	sdkWeb "github.com/kercre123/wire-pod/chipper/pkg/wirepod/sdkapp"
 	ttr "github.com/kercre123/wire-pod/chipper/pkg/wirepod/ttr"
 	"github.com/soheilhy/cmux"
@@ -209,6 +210,9 @@ func StartChipper() {
 	cfg := vars.Config()
 	if cfg.Server.EPConfig && runtime.GOOS != "android" {
 		go mdnshandler.PostmDNS()
+	}
+	if runtime.GOOS == "android" && !cfg.Server.EPConfig {
+		botsetup.CreateServerConfig() // the file robots get, in this version's form
 	}
 	cert, err := loadChipperCert(cfg)
 	if err != nil {

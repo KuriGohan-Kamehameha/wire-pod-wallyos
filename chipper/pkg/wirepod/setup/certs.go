@@ -11,6 +11,7 @@ import (
 	"math/big"
 	"net"
 	"os"
+	"runtime"
 	"time"
 
 	"github.com/kercre123/wire-pod/chipper/pkg/logger"
@@ -116,6 +117,11 @@ func CreateServerConfig() {
 		config.Token = url
 		config.Chipper = url
 		config.Check = ipString + "/ok"
+		if runtime.GOOS == "android" || runtime.GOOS == "windows" {
+			// Android apps can't use port 80 and on Windows it is often taken; the web page's port
+			// answers the robot's check-in too
+			config.Check = ipString + ":" + vars.WebPort + "/ok"
+		}
 		config.Logfiles = "s3://anki-device-logs-prod/victor"
 		config.Appkey = "oDoa0quieSeir6goowai7f"
 	}

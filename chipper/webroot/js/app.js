@@ -1527,6 +1527,7 @@ function initUpd() {
     return true;
   });
 }
+let appDownloadURL = ""; // set in the Android and Windows apps, which are updated with a new download
 async function checkUpdate() {
   $("verLine").textContent = "Checking for updates…";
   $("verCommit").textContent = "";
@@ -1553,11 +1554,18 @@ async function checkUpdate() {
   $("verTitle").textContent = "wire-pod " + v.installedversion;
   $("verCommit").textContent = "Based on wire-pod commit " + v.installedcommit + ".";
   $("verLine").textContent = v.avail ? "wire-pod " + v.currentversion + " is available." : "Up to date.";
+  appDownloadURL = v.download || "";
+  $("updateNowButton").textContent = appDownloadURL ? "Download" : "Update now";
   $("updateNowButton").style.display = v.avail ? "" : "none";
   $("relNotes").style.display = v.avail ? "" : "none";
 }
 // wire-pod downloads the newest release and restarts; the page waits for it to come back
 async function updateNow() {
+  if (appDownloadURL) {
+    window.open(appDownloadURL, "_blank", "noopener");
+    setStatus($("updateProgress"), "Open the downloaded file to install the new version. Your robots and settings are kept.");
+    return;
+  }
   if (!(await confirmDialog("Update wire-pod now? It restarts by itself, which takes a minute.", "Update"))) return;
   $("updateNowButton").style.display = "none";
   setStatus($("updateProgress"), "Downloading the update… wire-pod restarts by itself; this page notices when it's back.");

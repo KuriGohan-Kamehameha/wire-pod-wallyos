@@ -157,7 +157,7 @@
       .then((d) => {
         device = d;
         progress("Connecting to " + (d.name || "the robot") + "...", null);
-        return loadLibs().then((sodium) => openRobot(d, sodium));
+        return loadLibs().then((sodium) => openWithRetry(d, sodium));
       })
       .then(askPin)
       .catch((e) => {
@@ -168,6 +168,28 @@
         disconnect();
         fail("pair", (e && e.message) || "Couldn't connect to the robot.", PAIR_TIPS, pair, "Pair again");
       });
+  }
+
+  // Bluetooth often drops right after connecting, mostly on phones: try again before giving up. A drop
+  // also ends the robot's pairing mode; pressing his button again makes him reconnect as a new try.
+  async function openWithRetry(device, sodium) {
+    const session = S;
+    for (let n = 1; ; n++) {
+      try {
+        return await openRobot(device, sodium);
+      } catch (e) {
+        if (S !== session || !e.dropped || n >= 4) throw e;
+        disconnect();
+        progress("The Bluetooth connection dropped. Trying again...", null,
+          "If no key code shows on his screen, double-press his back button and wait.");
+        await new Promise((r) => setTimeout(r, 1500));
+        if (S !== session) throw e;
+      }
+    }
+  }
+
+  function dropError(msg) {
+    return Object.assign(new Error(msg), { dropped: true });
   }
 
   function openRobot(device, sodium) {
@@ -182,7 +204,7 @@
       vb.bleDevice = device;
       device.addEventListener("gattserverdisconnected", () => { if (S.vb === vb) onDropped(); }, { once: true });
       const t = setTimeout(() => reject(new Error("The robot didn't answer.")), 25000);
-      S.onDropped = () => { clearTimeout(t); reject(new Error("The robot ended the connection.")); };
+      S.onDropped = () => { clearTimeout(t); reject(dropError("The Bluetooth connection dropped.")); };
       vb.onReceive({
         receive(data) {
           if (!(data[0] == 1 && data.length == 5)) return;
@@ -199,7 +221,7 @@
           vb.send([1].concat(R.IntBuffer.Int32ToLE(v)));
         },
       });
-      device.gatt.connect().then(() => vb.connectToDevice(device)).catch((e) => { clearTimeout(t); reject(new Error("Bluetooth connection failed: " + e.message)); });
+      device.gatt.connect().then(() => vb.connectToDevice(device)).catch((e) => { clearTimeout(t); reject(dropError("Bluetooth connection failed: " + e.message)); });
     });
   }
 
@@ -677,6 +699,15 @@
       mk("p", { className: "hint", textContent: "The setup page does the same steps and connects the robot to the wire-pod in your network." }));
   }
 
+  // wire-pod's phone app: the setup runs in Chrome on that phone
+  function phoneFallback() {
+    const here = ["localhost", "127.0.0.1"].includes(location.hostname);
+    panel(mk("p", { className: "bs-now", textContent: here ? "Open this page in Chrome." : "Set the robot up on the phone that runs wire-pod." }),
+      todo(...(here
+        ? ["Open Chrome on this phone. Other browsers can't use Bluetooth here.", "Go to http://localhost:" + (location.port || "80") + " and open Set up a new robot."]
+        : ["Open the wire-pod app on that phone.", "Tap Open wire-pod, then Set up a new robot."])));
+  }
+
   // wire-pod's own Bluetooth (wallyos.js) only when this machine has a working adapter
   let serverBle = null;
   function checkServerBle() {
@@ -692,7 +723,11 @@
     checkServerBle();
     if (started) return;
     started = true;
-    if (!(window.isSecureContext && navigator.bluetooth)) return fallback();
+    if (!(window.isSecureContext && navigator.bluetooth)) {
+      fallback();
+      fetch("/api-wallyos/server_info", { cache: "no-store" }).then((r) => r.json()).then((i) => i.platform === "android" && phoneFallback()).catch(() => {});
+      return;
+    }
     startOver();
   };
 })();
