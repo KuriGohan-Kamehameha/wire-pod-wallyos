@@ -166,7 +166,15 @@ jobs:
       - uses: actions/setup-go@v5
         with:
           go-version: '1.27.5'
-          cache-dependency-path: apps/go.sum
+          cache: false   # its cache is the Android build's, which doesn't help here
+      - name: What the last Windows build compiled
+        uses: actions/cache@v4
+        with:
+          path: |
+            ~/go/pkg/mod
+            ~/.cache/go-build
+          key: go-windows-${{ github.sha }}
+          restore-keys: go-windows-
       - uses: actions/cache@v4
         with:
           path: apps/windows/libs
@@ -187,6 +195,16 @@ jobs:
           name: windows-installer-test
           path: apps/windows/installer-test.exe
           retention-days: 1
+      # this build's cache is saved when the job ends; of the older ones only the newest stays
+      - name: Delete old caches
+        continue-on-error: true
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh api "repos/$GITHUB_REPOSITORY/actions/caches?key=go-windows-&ref=$GITHUB_REF&sort=created_at&direction=desc&per_page=100" \
+            --jq '.actions_caches[1:][].id' | while read -r id; do
+              gh api -X DELETE "repos/$GITHUB_REPOSITORY/actions/caches/$id" >/dev/null && echo "deleted old cache $id"
+          done
 
   # installs the app on a real Windows, starts it, installs over it and uninstalls it
   windows-test:
