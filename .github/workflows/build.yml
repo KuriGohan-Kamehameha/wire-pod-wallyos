@@ -11,7 +11,6 @@ on:
       version:
         description: Version number for a test build (nothing is released)
         required: false
-  workflow_call:
   push:
     branches: [main]
     paths: ['chipper/**', 'apps/**', 'release-notes/**', 'update-release.sh', '.github/workflows/build.yml']
