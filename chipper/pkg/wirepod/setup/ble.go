@@ -3,12 +3,9 @@
 package botsetup
 
 import (
-	"archive/tar"
-	"compress/bzip2"
 	"encoding/json"
 	"errors"
 	"fmt"
-	"io"
 	"math"
 	"net"
 	"net/http"
@@ -341,22 +338,6 @@ func BluetoothSetupAPI(w http.ResponseWriter, r *http.Request) {
 			return
 		}
 		fmt.Fprint(w, resp.WifiState)
-	case "/api-ble/get_firmware_version":
-		resp, err := bleClient.GetStatus()
-		if err != nil {
-			fmt.Fprint(w, "error: "+err.Error())
-			return
-		}
-		_, osVer, found := strings.Cut(resp.Version, "_os")
-		if !found {
-			if v := versionNumRe.FindString(resp.Version); v != "" {
-				fmt.Fprint(w, v)
-				return
-			}
-			fmt.Fprint(w, "error: unexpected version format: "+resp.Version)
-			return
-		}
-		fmt.Fprint(w, strings.Split(osVer, "-")[0])
 	case "/api-ble/get_robot_info":
 		resp, err := bleClient.GetStatus()
 		if err != nil {
@@ -377,20 +358,9 @@ func BluetoothSetupAPI(w http.ResponseWriter, r *http.Request) {
 			"ip":         ip,
 		})
 		w.Write(returnBytes)
-	case "/api-ble/get_ip_address":
-		resp, err := bleClient.WifiIP()
-		if err != nil {
-			fmt.Fprint(w, "error: "+err.Error())
-			return
-		}
-		fmt.Fprint(w, resp.IPv4)
 	case "/api-ble/start_ota":
 		otaUrl := strings.TrimSpace(r.FormValue("url"))
-		if otaUrl == "local" {
-			logger.Println("Starting proxy download from archive.org")
-			otaUrl = "http://" + vars.GetOutboundIP().String() + ":" + vars.WebPort + "/api/get_ota/vicos-2.0.1.6076ep.ota"
-			logger.Println("(" + otaUrl + ")")
-		} else if otaUrl == "wallyos" {
+		if otaUrl == "wallyos" {
 			otaUrl = WallyOSLocalOTAURL()
 			logger.Println("Starting WallyOS install over BLE (" + otaUrl + ")")
 		} else if otaUrl == "unlock" {
@@ -422,39 +392,6 @@ func BluetoothSetupAPI(w http.ResponseWriter, r *http.Request) {
 		case <-time.After(15 * time.Second):
 			fmt.Fprint(w, "likely success")
 		}
-	case "/api-ble/stop_ota":
-		resp, err := bleClient.OTACancel()
-		if err != nil {
-			fmt.Fprint(w, "error: "+err.Error())
-			return
-		}
-		fmt.Fprint(w, "success: "+string(resp))
-	case "/api-ble/do_dev_setup":
-		resp, err := bleClient.DownloadLogs()
-		if err != nil {
-			fmt.Fprint(w, "error: "+err.Error())
-			return
-		}
-		logger.Println(resp.Filename)
-		f, err := os.Open(resp.Filename)
-		if err != nil {
-			fmt.Fprint(w, "error: "+err.Error())
-			return
-		}
-		defer f.Close()
-		tarReader := tar.NewReader(bzip2.NewReader(f))
-		for {
-			header, err := tarReader.Next()
-			if err == io.EOF {
-				break
-			}
-			if err != nil {
-				fmt.Fprint(w, "error: "+err.Error())
-				return
-			}
-			logger.Println(header.FileInfo().Name())
-		}
-		fmt.Fprint(w, "done")
 	case "/api-ble/scan_wifi":
 		resp, err := bleClient.WifiScan()
 		if err != nil {
@@ -486,13 +423,6 @@ func BluetoothSetupAPI(w http.ResponseWriter, r *http.Request) {
 			return
 		}
 		fmt.Fprint(w, resp.Result)
-	case "/api-ble/get_robot_status":
-		status, err := RobotStatus(bleClient)
-		if err != nil {
-			fmt.Fprint(w, "error: "+err.Error())
-			return
-		}
-		fmt.Fprint(w, status)
 	case "/api-ble/do_auth":
 		for i := 0; i <= 3; i++ {
 			ok, err := AuthRobot(bleClient)
@@ -541,12 +471,6 @@ func BluetoothSetupAPI(w http.ResponseWriter, r *http.Request) {
 			return
 		}
 		fmt.Fprint(w, "running "+ip)
-	case "/api-ble/reset_onboarding":
-		if err := sendOnboardingInput(`{"onboarding_set_phase_request": {"phase": 2}}`); err != nil {
-			fmt.Fprint(w, "error: "+err.Error())
-			return
-		}
-		fmt.Fprint(w, "done")
 	case "/api-ble/onboard":
 		if r.FormValue("with_anim") == "true" {
 			if err := sendOnboardingInput(`{"onboarding_wake_up_request": {}}`); err != nil {

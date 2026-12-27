@@ -25,8 +25,8 @@
       <div class="card" id="section-conn">
         <div class="h">How robots find wire-pod</div>
         <select class="field" onchange="checkConn()" name="connSelection" id="connSelection" aria-label="Connection method">
-          <option value="ep">Escape Pod (for regular, production robots)</option>
-          <option value="ip">IP address (for OSKR or dev-unlocked robots)</option>
+          <option value="ep">By name: escapepod.local (standard)</option>
+          <option value="ip">By IP address (if your router blocks that name)</option>
         </select>
         <div id="portViz" style="display: none" class="form">
           <label>Port (443 if empty)<input class="field" type="text" id="portInput" name="portInput" placeholder="443"></label>

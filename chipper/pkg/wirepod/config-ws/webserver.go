@@ -6,7 +6,6 @@ import (
 	"fmt"
 	"io"
 	"net/http"
-	"net/url"
 	"os"
 	"path"
 	"path/filepath"
@@ -60,8 +59,6 @@ func apiHandler(w http.ResponseWriter, r *http.Request) {
 		handleIsRunning(w)
 	case "delete_chats":
 		handleDeleteChats(w)
-	case "get_ota":
-		handleGetOTA(w, r)
 	case "get_version_info":
 		handleGetVersionInfo(w)
 	case "update_now":
@@ -336,41 +333,6 @@ func handleIsRunning(w http.ResponseWriter) {
 func handleDeleteChats(w http.ResponseWriter) {
 	vars.ClearRememberedChats()
 	fmt.Fprint(w, "done")
-}
-
-func handleGetOTA(w http.ResponseWriter, r *http.Request) {
-	otaName := strings.Split(r.URL.Path, "/")[3]
-	targetURL, err := url.Parse("https://archive.org/download/vector-pod-firmware/" + strings.TrimSpace(otaName))
-	if err != nil {
-		http.Error(w, "failed to parse URL", http.StatusInternalServerError)
-		return
-	}
-	req, err := http.NewRequest(r.Method, targetURL.String(), nil)
-	if err != nil {
-		http.Error(w, "failed to create request", http.StatusInternalServerError)
-		return
-	}
-	for key, values := range r.Header {
-		for _, value := range values {
-			req.Header.Add(key, value)
-		}
-	}
-	client := &http.Client{}
-	resp, err := client.Do(req)
-	if err != nil {
-		http.Error(w, "failed to perform request", http.StatusInternalServerError)
-		return
-	}
-	defer resp.Body.Close()
-	for key, values := range resp.Header {
-		for _, value := range values {
-			w.Header().Add(key, value)
-		}
-	}
-	_, err = io.Copy(w, resp.Body)
-	if err != nil {
-		http.Error(w, "failed to copy response body", http.StatusInternalServerError)
-	}
 }
 
 // updateAvailable: latest is a newer version than installed. Versions that aren't numbers only have to differ.

@@ -22,7 +22,7 @@ func TestKeyRequired(t *testing.T) {
 	setAccess(vars.AccessConfig{KeyHash: keyHash("wp_x"), LockAll: true, Secret: "s"})
 	for p, want := range map[string]bool{
 		"/api-ha/info": true, "/api-sdk/say_text": true, "/api/get_config": true, "/cam-stream": true, "/delete_bot": true,
-		"/api-sdk/wally_report": false, "/api-sdk/wally_event": false, "/api/get_ota/x.ota": false,
+		"/api-sdk/wally_report": false, "/api-sdk/wally_event": false,
 		"/api-auth/status": false, "/": false, "/index.html": false, "/js/app.js": false, "/session-certs/x": false,
 	} {
 		if keyRequired(p) != want {

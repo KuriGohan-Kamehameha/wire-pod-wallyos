@@ -498,7 +498,7 @@
     }
     if (!guid) {
       const tips = ["Check the robot and this wire-pod are on the same network.", "Restart wire-pod (Updates & look), wait a minute, then press Try again."];
-      if (S.server.epconfig !== false) tips.push("Some routers block names like escapepod.local. Then open Other ways below and use the standard setup with the robot's IP address.");
+      if (S.server.epconfig !== false) tips.push("Some routers block names like escapepod.local. This wire-pod then has to use its IP address instead.");
       return fail("pod", "The robot couldn't reach this wire-pod (" + last + ").", tips, connectPod);
     }
     step("pod", "done", location.host);

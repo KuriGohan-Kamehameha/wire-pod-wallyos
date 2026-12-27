@@ -33,7 +33,7 @@ var robotPaths = map[string]bool{
 	"/api/is_api_v3":        true,
 }
 
-var robotPrefixes = []string{"/api/get_ota/", "/api-auth/"}
+var robotPrefixes = []string{"/api-auth/"}
 
 // ExemptRobotPath marks another path that robots call themselves (no key needed)
 func ExemptRobotPath(p string) {

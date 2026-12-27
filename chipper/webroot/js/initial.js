@@ -94,7 +94,7 @@ function checkConn() {
 }
 
 function setConn() {
-  updateSetupStatus("Setting connection type (ep or ip)...");
+  updateSetupStatus("Setting how robots find wire-pod...");
   const connValue = document.getElementById("connSelection").value;
   let port = document.getElementById("portInput").value;
   port = port ? port : "443";
