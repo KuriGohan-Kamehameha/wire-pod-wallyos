@@ -284,6 +284,25 @@ function route() {
   if (changed) window.scrollTo(0, 0);
 }
 
+// the menu button on a phone
+function initMenu() {
+  const side = document.querySelector(".side");
+  const open = (on) => {
+    side.classList.toggle("open", on);
+    $("menuBtn").setAttribute("aria-expanded", String(on));
+  };
+  $("menuBtn").onclick = () => open(!side.classList.contains("open"));
+  document.addEventListener("click", (e) => {
+    if (e.target.closest(".nav") || !side.contains(e.target)) open(false);
+  });
+  document.addEventListener("keydown", (e) => {
+    if (e.key !== "Escape" || !side.classList.contains("open")) return;
+    open(false);
+    $("menuBtn").focus();
+  });
+  window.addEventListener("hashchange", () => open(false));
+}
+
 function wpStart() {
   fetch("/api/is_api_v3").then((r) => {
     if (!r.ok) alert("This web page doesn't match the wire-pod program. Some things won't work. The last update may have gone wrong.");
@@ -294,6 +313,7 @@ function wpStart() {
   getJSON("/api/get_version_info").then((v) => {
     $("navVersion").textContent = (v.installedversion || v.installedcommit || "") + " · running";
   }).catch(() => ($("navVersion").textContent = "running"));
+  initMenu();
   initRobotPage();
   initAI();
   initCmds();

@@ -7,6 +7,7 @@ ARG TARGETARCH
 ARG TARGETVARIANT
 ARG VOSK_VERSION=0.3.45
 ARG COMMIT_SHA=unknown
+ARG VERSION=
 
 ENV DEBIAN_FRONTEND=noninteractive \
     CGO_ENABLED=1
@@ -125,7 +126,7 @@ RUN --mount=type=cache,target=/go/pkg/mod \
     export CGO_CFLAGS="-I/opt/vosk/libvosk"; \
     export CGO_LDFLAGS="-L/opt/vosk/libvosk -L${LIB_DIR} -lvosk -lopus -lopusfile -lsodium -lasound -ldl -lpthread"; \
     GOOS=${GOOS_VALUE} GOARCH=${GOARCH_VALUE} \
-    go build -tags "nolibopusfile" -ldflags "-s -w -X github.com/kercre123/wire-pod/chipper/pkg/vars.CommitSHA=${BUILD_COMMIT}" \
+    go build -tags "nolibopusfile" -ldflags "-s -w -X github.com/kercre123/wire-pod/chipper/pkg/vars.CommitSHA=${BUILD_COMMIT} -X github.com/kercre123/wire-pod/chipper/pkg/vars.Version=${VERSION}" \
         -o /build/chipper ./cmd/vosk; \
     echo "${BUILD_COMMIT}" >/build/.wirepod-version
 
@@ -136,6 +137,7 @@ ARG COMMIT_SHA=unknown
 
 ENV DEBIAN_FRONTEND=noninteractive \
     WIREPOD_DATA_DIR=/data \
+    WIREPOD_DOCKER=true \
     LD_LIBRARY_PATH=/opt/vosk/libvosk
 
 RUN apt-get update \ 
@@ -175,7 +177,11 @@ VOLUME ["/data"]
 
 EXPOSE 80 443 8080 8084
 
-LABEL org.opencontainers.image.revision="${COMMIT_SHA}"
+LABEL org.opencontainers.image.source="https://github.com/bornaradusin/wire-pod" \
+      org.opencontainers.image.revision="${COMMIT_SHA}"
+
+HEALTHCHECK --interval=30s --timeout=5s --start-period=30s --retries=5 \
+    CMD curl -fsS "http://localhost:${WEBSERVER_PORT:-8080}/ok" || exit 1
 
 ENTRYPOINT ["/opt/wire-pod/docker/entrypoint.sh"]
 CMD ["/opt/wire-pod/chipper/start.sh"]

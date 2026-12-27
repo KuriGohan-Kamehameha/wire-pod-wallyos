@@ -36,11 +36,11 @@ link_file() {
 
     mkdir -p "$(dirname "${dest_path}")"
 
-    if [ ! -e "${dest_path}" ]; then
-        if [ -f "${src_path}" ]; then
+    # a file that isn't there yet stays away until wire-pod writes it: an empty one can't be read as settings
+    if [ ! -s "${dest_path}" ]; then
+        rm -f "${dest_path}"
+        if [ -f "${src_path}" ] && [ ! -L "${src_path}" ]; then
             cp -a "${src_path}" "${dest_path}"
-        else
-            : >"${dest_path}"
         fi
     fi
 
@@ -85,14 +85,20 @@ persist_directories() {
     link_dir chipper/jdocs
     link_dir chipper/plugins
     link_dir chipper/session-certs
+    link_dir chipper/face-overlays
+    link_dir chipper/robot-logs
+    # the robots' keys for the SDK, which wire-pod keeps next to its own folder
+    mkdir -p "${DATA_ROOT}/anki_vector"
+    ln -sfn "${DATA_ROOT}/anki_vector" /opt/.anki_vector
 }
 
 persist_files() {
     link_file chipper/apiConfig.json
     link_file chipper/botConfig.json
     link_file chipper/customIntents.json
+    link_file chipper/ha-settings.json
+    link_file chipper/wally-settings.json
     link_file chipper/pico.key
-    link_file chipper/useepod
     link_file_with_default chipper/source.sh "${DEFAULT_SOURCE}"
 }
 

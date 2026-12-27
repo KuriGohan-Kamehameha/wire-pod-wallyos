@@ -38,6 +38,10 @@ func handleUpdateNow(w http.ResponseWriter, r *http.Request) {
 		fmt.Fprint(w, "error: this wire-pod runs from source; update it with git")
 		return
 	}
+	if os.Getenv("WIREPOD_DOCKER") == "true" {
+		fmt.Fprint(w, "error: this wire-pod runs in Docker; update it with: docker compose pull && docker compose up -d")
+		return
+	}
 	if time.Since(lastUpdateStart) < 2*time.Minute {
 		fmt.Fprint(w, "started")
 		return

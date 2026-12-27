@@ -1,4 +1,5 @@
 .github
+apps
 .idea
 .vscode
 *.log

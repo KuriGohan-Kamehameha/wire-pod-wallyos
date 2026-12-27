@@ -1,32 +1,19 @@
+# wire-pod in Docker, for Linux (x86-64 and 64-bit ARM). This file is all you need:
+#   docker compose up -d
+# Then open http://<address of this machine>:8080
+# Update: docker compose pull && docker compose up -d
 services:
   wire-pod:
     container_name: wire-pod
-    hostname: escapepod
-    build:
-      context: .
-      dockerfile: dockerfile
-    image: wire-pod
-    pull_policy: build
+    image: ghcr.io/bornaradusin/wire-pod:latest
     restart: unless-stopped
+    # The machine's own network: robots have to be told its address and find the name escapepod.local on it.
+    # wire-pod uses the ports 443, 8080 and 8084, and 80 if it is free.
+    network_mode: host
     environment:
-      WIREPOD_DATA_DIR: /data
-    ports:
-      - "80:80"
-      - "443:443"
-      - "8080:8080"
-      - "8084:8084"
+      TZ: Etc/UTC   # your time zone, for example Europe/Dublin
     volumes:
-      - wire-pod-data:/data
-      - wire-pod-images:/images
-    healthcheck:
-      test: [ "CMD", "curl", "-fsS", "http://localhost:8080/ok" ]
-      interval: 30s
-      timeout: 5s
-      retries: 5
-      start_period: 30s
+      - wire-pod-data:/data   # settings, robots, certificates and speech models
 
 volumes:
   wire-pod-data:
-    driver: local
-  wire-pod-images:
-    driver: local

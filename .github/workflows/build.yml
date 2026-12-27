@@ -230,3 +230,4 @@ jobs:
           gh release create "v$VERSION" out/* --target "$SHA" --title "wire-pod $VERSION" \
             --notes-file "release-notes/$VERSION.md" --latest --discussion-category Announcements
           gh workflow run wiki-release-notes.yml --ref "${{ github.ref_name }}" -R "$GITHUB_REPOSITORY"
+          gh workflow run docker-publish.yml --ref "${{ github.ref_name }}" -R "$GITHUB_REPOSITORY"

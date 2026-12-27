@@ -7,7 +7,14 @@ import (
 	"strings"
 )
 
+// A path that is a link (the Docker image links its files into /data) stays one: the file it points to is replaced.
 func WriteFileAtomic(path string, data []byte, perm os.FileMode) error {
+	if target, err := os.Readlink(path); err == nil {
+		if !filepath.IsAbs(target) {
+			target = filepath.Join(filepath.Dir(path), target)
+		}
+		path = target
+	}
 	tmp, err := os.CreateTemp(filepath.Dir(path), "."+filepath.Base(path)+".tmp*")
 	if err != nil {
 		return err
