@@ -12,6 +12,8 @@ import (
 	"strings"
 	"sync"
 	"time"
+
+	wirepod_ttr "github.com/kercre123/wire-pod/chipper/pkg/wirepod/ttr"
 )
 
 const wallyReportFile = "./wally-settings.json"
@@ -26,6 +28,10 @@ var (
 		"os_version": true, "styles": true, "sleep_times": true, "scanlines": true, "face_overlay": true,
 		"face_overlay_opacity": true, "update": true, "startle_wait": true}
 )
+
+func init() {
+	wirepod_ttr.RobotHas = func(esn string, feature string) bool { return hasFeature(wallyReport(esn), feature) }
+}
 
 func loadWallyReports() {
 	if wallyReports != nil {

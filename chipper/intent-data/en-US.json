@@ -130,6 +130,16 @@
 		"requiresexact": false
 	},
 	{
+		"name" : "intent_wally_snakebest",
+		"keyphrases": ["best snake score", "snake high score", "high score in snake", "highest snake score", "best score in snake", "best score at snake", "what is your snake score", "what's your snake score", "snake record", "your high score", "your best score"],
+		"requiresexact": false
+	},
+	{
+		"name" : "intent_wally_date",
+		"keyphrases": ["what's the date", "whats the date", "what is the date", "what date is it", "what's today's date", "what is today's date", "whats todays date", "what is todays date", "today's date", "todays date", "what's the date today", "what is the date today", "what day is it", "what day is it today", "what day is today", "what's the day today", "what is the day today", "show me the date", "tell me the date", "show me the calendar"],
+		"requiresexact": true
+	},
+	{
 		"name" : "intent_wally_power_off",
 		"keyphrases": ["power off", "power down", "shut down", "shutdown", "turn off", "switch off"],
 		"requiresexact": true

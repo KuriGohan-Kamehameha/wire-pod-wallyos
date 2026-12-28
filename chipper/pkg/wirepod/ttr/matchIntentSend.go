@@ -245,6 +245,25 @@ func pluginFunctionHandler(req interface{}, voiceText string, botSerial string) 
 	return matched
 }
 
+// RobotHas: whether a robot has reported a WallyOS feature to this wire-pod (set by sdkapp, which keeps the reports)
+var RobotHas = func(esn string, feature string) bool { return false }
+
+// intents only robots with the feature know: any other robot (and older WallyOS) keeps the answer it gets today
+var intentFeature = map[string]string{
+	"intent_wally_date":      "show_date",
+	"intent_wally_snakebest": "snake_best",
+}
+
+func intentsFor(esn string, intents []vars.JsonIntent) []vars.JsonIntent {
+	out := make([]vars.JsonIntent, 0, len(intents))
+	for _, i := range intents {
+		if f := intentFeature[i.Name]; f == "" || RobotHas(esn, f) {
+			out = append(out, i)
+		}
+	}
+	return out
+}
+
 func ProcessTextAll(req interface{}, voiceText string, intents []vars.JsonIntent, isOpus bool) bool {
 	var botSerial string
 	var req2 *vtt.IntentRequest
@@ -260,6 +279,7 @@ func ProcessTextAll(req interface{}, voiceText string, intents []vars.JsonIntent
 		req3 = str
 		botSerial = req3.Device
 	}
+	intents = intentsFor(botSerial, intents)
 	var matched int = 0
 	var intentNum int = 0
 	var successMatched bool = false
