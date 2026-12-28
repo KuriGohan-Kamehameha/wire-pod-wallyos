@@ -520,33 +520,22 @@ async function loadHA() {
     return;
   }
   $("keyLine").textContent = a.key_set
-    ? "A key is set (ends in " + a.key_hint + ", made " + new Date(a.created).toLocaleDateString() + "). Home Assistant needs it to connect."
-    : "No key yet. Make one, then enter it in Home Assistant.";
-  $("keyNew").textContent = a.key_set ? "Make a new key" : "Make a key";
+    ? "Home Assistant connects with this key (ends in " + a.key_hint + ", made " + new Date(a.created).toLocaleDateString() + "). It's only for Home Assistant."
+    : "Only for Home Assistant. Make a key, then enter it there.";
+  $("keyNew").textContent = a.key_set ? "Replace key" : "Make a key";
+  $("keyNew").className = a.key_set ? "btn" : "btn primary";
+  keyLocksPage = a.lock_all && !a.pass_set;
   $("keyRemove").style.display = a.key_set ? "" : "none";
-  $("lockKeyRow").style.display = "none";
-  seg($("segLock"), [["off", "Off"], ["on", "On"]], a.lock_all ? "on" : "off", async (v) => {
-    if (v === "on" && !a.key_set) return "make an access key first";
-    if (v === "on" && !a.signed_in) {
-      $("lockKeyRow").style.display = "";
-      $("lockKey").focus();
-      return "type the access key and press Lock";
-    }
-    try {
-      await authPost("lock", { lock: v === "on" });
-      loadHA();
-      return true;
-    } catch (e) {
-      return e.message;
-    }
-  });
 }
+
+// a lock from before the page password: the Home Assistant key also opens the page
+let keyLocksPage = false;
 
 function initHAPage() {
   $("keyNew").onclick = async () => {
     const st = $("keyStatus");
     const had = $("keyRemove").style.display !== "none";
-    if (had && !(await confirmDialog("Make a new key? The old one stops working, so Home Assistant asks for the new one.", "Make a new key"))) return;
+    if (had && !(await confirmDialog("Replace the key? Home Assistant disconnects until you enter the new key there.", "Replace key"))) return;
     setStatus(st, "Making a key…");
     try {
       const j = await authPost("new_key");
@@ -565,28 +554,82 @@ function initHAPage() {
     setTimeout(() => ($("keyCopy").textContent = "Copy"), 1500);
   };
   $("keyRemove").onclick = async () => {
-    if (!(await confirmDialog("Remove the access key? Home Assistant can't connect without one, and the page lock turns off.", "Remove"))) return;
+    if (!(await confirmDialog("Delete the key? Home Assistant disconnects and can't control your robots until you make a new one." + (keyLocksPage ? " This key also locks this page, so the lock turns off." : ""), "Delete key"))) return;
     try {
       await authPost("remove_key");
       $("keyShow").style.display = "none";
-      setStatus($("keyStatus"), "The key is removed.", "ok");
+      setStatus($("keyStatus"), "The key is deleted.", "ok");
       loadHA();
     } catch (e) {
-      setStatus($("keyStatus"), "Couldn't remove it: " + e.message, "bad");
+      setStatus($("keyStatus"), "Couldn't delete it: " + e.message, "bad");
     }
   };
-  $("lockOn").onclick = async () => {
-    try {
-      await authPost("lock", { lock: true, key: $("lockKey").value.trim() });
-      $("lockKey").value = "";
-      await loadHA();
-      setStatus($("lockStatus"), "Locked. This browser stays signed in.", "ok");
-    } catch (e) {
-      setStatus($("lockStatus"), "Couldn't lock: " + e.message, "bad");
-    }
-  };
-  $("lockKey").addEventListener("keydown", (e) => { if (e.key === "Enter") $("lockOn").click(); });
 }
 
+/* page password (Updates & look) */
+function showPwForm(on) {
+  $("pwForm").style.display = on ? "" : "none";
+  $("pwButtons").style.display = on ? "none" : "";
+  $("pwNew").value = $("pwAgain").value = "";
+  $("pwShow").checked = false;
+  $("pwNew").type = $("pwAgain").type = "password";
+  if (on) $("pwNew").focus();
+}
+
+async function loadPagePassword() {
+  let a;
+  try {
+    a = await getJSON("/api-auth/status");
+  } catch (e) {
+    $("pwLine").textContent = "Couldn't reach wire-pod.";
+    return;
+  }
+  const pill = $("pwPill");
+  pill.style.display = "";
+  pill.textContent = a.lock_all ? "On" : "Off";
+  pill.className = "pill " + (a.lock_all ? "ok" : "");
+  $("pwLine").textContent = !a.lock_all
+    ? "Anyone on your network can open this page and control your robots. Set a password to ask for it first. Your robots and Home Assistant keep working."
+    : a.pass_set
+      ? "This page and the robot controls ask for your password. Your robots and Home Assistant keep working."
+      : "This page is locked with the Home Assistant key. Set a password of your own to use instead.";
+  $("pwSet").textContent = a.pass_set ? "Change password" : "Set a password";
+  $("pwOff").style.display = a.lock_all ? "" : "none";
+  showPwForm(false);
+}
+
+function initPagePassword() {
+  const st = $("pwStatus");
+  $("pwSet").onclick = () => { setStatus(st, ""); showPwForm(true); };
+  $("pwCancel").onclick = () => { setStatus(st, ""); showPwForm(false); };
+  $("pwShow").onchange = () => ($("pwNew").type = $("pwAgain").type = $("pwShow").checked ? "text" : "password");
+  $("pwForm").onsubmit = async (e) => {
+    e.preventDefault();
+    const pw = $("pwNew").value;
+    if ([...pw].length < 6) return setStatus(st, "Use at least 6 characters.", "bad");
+    if (pw !== $("pwAgain").value) return setStatus(st, "The two passwords are different.", "bad");
+    setStatus(st, "");
+    if (!(await confirmDialog("Lock this page with this password? Write it down first: wire-pod can't show it again. If you forget it, you can only turn the lock off on the device wire-pod runs on.", "Lock the page"))) return;
+    try {
+      await authPost("set_password", { password: pw });
+      await loadPagePassword();
+      setStatus(st, "Saved. This browser stays signed in, other browsers ask for the password.", "ok");
+    } catch (err) {
+      setStatus(st, "Couldn't save it: " + err.message, "bad");
+    }
+  };
+  $("pwOff").onclick = async () => {
+    if (!(await confirmDialog("Turn the password off? Anyone on your network can open this page and control your robots again.", "Turn off"))) return;
+    try {
+      await authPost("unlock");
+      await loadPagePassword();
+      setStatus(st, "The password is off.", "ok");
+    } catch (err) {
+      setStatus(st, "Couldn't turn it off: " + err.message, "bad");
+    }
+  };
+}
+
+initPagePassword();
 initExtras();
 initHAPage();

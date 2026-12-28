@@ -376,24 +376,17 @@
           <div class="h">Connection</div>
           <div class="row"><span class="pill" id="haConn">Checking…</span></div>
           <p class="hint" id="haConnLine"></p>
-          <p class="hint">Home Assistant finds this wire-pod on your network by itself. Install the <a href="https://github.com/bornaradusin/wire-pod-homeassistant" target="_blank" rel="noopener">wire-pod integration</a>, add it under Settings → Devices &amp; services, and enter the access key.</p>
+          <p class="hint">Home Assistant finds this wire-pod on your network by itself. Install the <a href="https://github.com/bornaradusin/wire-pod-homeassistant" target="_blank" rel="noopener">wire-pod integration</a>, add it under Settings → Devices &amp; services, and enter the key from this page.</p>
         </div>
         <div class="card">
-          <div class="h">Access key</div>
+          <div class="h">Home Assistant key</div>
           <p class="hint" id="keyLine">Checking…</p>
           <div class="flow" id="keyShow" style="display: none; align-items: stretch">
             <p class="hint">Copy it now. It isn't shown again.</p>
-            <div class="row"><input class="field grow mono" id="keyValue" readonly aria-label="Access key"><button class="btn" id="keyCopy">Copy</button></div>
+            <div class="row"><input class="field grow mono" id="keyValue" readonly aria-label="Home Assistant key"><button class="btn" id="keyCopy">Copy</button></div>
           </div>
-          <div class="row"><button class="btn primary" id="keyNew">Make a key</button><button class="btn danger" id="keyRemove" style="display: none">Remove the key</button></div>
+          <div class="row"><button class="btn primary" id="keyNew">Make a key</button><button class="btn danger" id="keyRemove" style="display: none">Delete key</button></div>
           <p class="status" id="keyStatus"></p>
-        </div>
-        <div class="card">
-          <div class="h">Lock this page</div>
-          <p class="hint">Also ask for the access key on this page and for the robot controls. Your robots keep working; this browser stays signed in.</p>
-          <div class="seg" id="segLock"></div>
-          <div class="row" id="lockKeyRow" style="display: none"><input class="field grow mono" id="lockKey" type="password" placeholder="Access key" aria-label="Access key" autocomplete="off"><button class="btn primary" id="lockOn">Lock</button></div>
-          <p class="status" id="lockStatus"></p>
         </div>
       </div>
     </section>
@@ -436,6 +429,18 @@
           <div class="seg" id="segTheme"></div>
           <div class="h">Accent</div>
           <div class="seg" id="segAccent"></div>
+        </div>
+        <div class="card">
+          <div class="row"><div class="h grow">Page password</div><span class="pill" id="pwPill" style="display: none"></span></div>
+          <p class="hint" id="pwLine">Checking…</p>
+          <form class="flow" id="pwForm" style="display: none; align-items: stretch">
+            <input class="field" id="pwNew" type="password" placeholder="New password" aria-label="New password" autocomplete="new-password">
+            <input class="field" id="pwAgain" type="password" placeholder="The same password again" aria-label="The same password again" autocomplete="new-password">
+            <label class="check"><input type="checkbox" id="pwShow">Show the password</label>
+            <div class="row"><button class="btn" type="button" id="pwCancel">Cancel</button><button class="btn primary" type="submit" id="pwSave">Save</button></div>
+          </form>
+          <div class="row" id="pwButtons" style="display: none"><button class="btn primary" id="pwSet">Set a password</button><button class="btn danger" id="pwOff">Turn off</button></div>
+          <p class="status" id="pwStatus"></p>
         </div>
       </div>
     </section>

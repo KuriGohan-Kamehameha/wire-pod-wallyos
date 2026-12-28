@@ -65,8 +65,12 @@ type AccessConfig struct {
 	KeyHash string `json:"key_hash"` // sha256 of the key, hex; empty = no key
 	KeyHint string `json:"key_hint"` // the key's last 4 characters
 	Created string `json:"created"`
-	LockAll bool   `json:"lock_all"` // the key is also needed for the settings page and the robot API
-	Secret  string `json:"secret"`   // signs browser sign-ins
+	Secret  string `json:"secret"` // signs browser sign-ins (locks from before the page password)
+	// the lock on the settings page and the robot API. With a page password browsers sign in with that; locks
+	// made before 1.4.3 have none and use the key.
+	LockAll    bool   `json:"lock_all"`
+	PassHash   string `json:"pass_hash,omitempty"`   // bcrypt of the page password; empty = none
+	PassSecret string `json:"pass_secret,omitempty"` // signs browser sign-ins with the page password
 }
 
 func Config() APIConfig {

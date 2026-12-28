@@ -13,7 +13,7 @@ const intentsJson = ["intent_greeting_hello", "intent_names_ask", "intent_impera
 async function getText(url, opts) {
   const o = Object.assign({ cache: "no-store" }, opts || {});
   let r = await fetch(url, o);
-  // the page is locked with the access key (Home Assistant page): sign in once, then try again
+  // the page is locked with a password (Updates & look page): sign in once, then try again
   if (r.status === 401 && !url.startsWith("/api-auth/") && (await signIn())) r = await fetch(url, o);
   return (await r.text()).trim();
 }
@@ -25,15 +25,19 @@ function signIn() {
   }
   return signingIn;
 }
-function signInDialog() {
+async function signInDialog() {
+  const st = await fetch("/api-auth/status").then((r) => r.json()).catch(() => ({ pass_set: true }));
+  // locks from before the page password use the Home Assistant key
+  const what = st.pass_set ? "password" : "key";
   return new Promise((resolve) => {
-    const input = el("input", { className: "field mono", type: "password", placeholder: "Access key", autocomplete: "off" });
-    input.setAttribute("aria-label", "Access key");
+    const input = el("input", { className: "field", type: "password", placeholder: st.pass_set ? "Password" : "Access key", autocomplete: st.pass_set ? "current-password" : "off" });
+    input.setAttribute("aria-label", input.placeholder);
     const msg = el("p", { className: "status" });
     const cancel = el("button", { type: "button", className: "btn", textContent: "Cancel" });
     const ok = el("button", { type: "submit", className: "btn primary", textContent: "Sign in" });
+    const forgot = el("button", { type: "button", className: "btn", textContent: "Forgot the " + what + "?" });
     const box = el("form", { className: "dialogBox" }, [
-      el("p", { textContent: "This wire-pod is locked. Enter its access key to continue." }), input, msg, el("div", { className: "row" }, [cancel, ok]),
+      el("p", { textContent: "This wire-pod is locked. Enter its " + (st.pass_set ? "password" : "access key") + " to continue." }), input, msg, el("div", { className: "row" }, [cancel, ok]), el("div", { className: "row" }, [forgot]),
     ]);
     box.setAttribute("role", "dialog");
     box.setAttribute("aria-modal", "true");
@@ -42,13 +46,27 @@ function signInDialog() {
     input.focus();
     const close = (v) => { overlay.remove(); resolve(v); };
     cancel.onclick = () => close(false);
+    // without the password, the lock only goes off on the device wire-pod runs on
+    forgot.onclick = async () => {
+      if (!st.on_device) {
+        return setStatus(msg, "For safety, you can only turn the lock off on the device wire-pod runs on. Open http://localhost" + (location.port ? ":" + location.port : "") + " in a browser there and press this button again.");
+      }
+      if (!(await confirmDialog("Turn the page lock off? You can set a new password under Updates & look. Your robots and Home Assistant keep working.", "Turn the lock off"))) return;
+      try {
+        const r = await fetch("/api-auth/forgot", { method: "POST", headers: { "Content-Type": "application/json" }, body: "{}" });
+        if (r.ok) return close(true);
+        setStatus(msg, (await r.json().catch(() => ({}))).error || "Couldn't turn the lock off.", "bad");
+      } catch (err) {
+        setStatus(msg, "Couldn't reach wire-pod.", "bad");
+      }
+    };
     box.onsubmit = async (e) => {
       e.preventDefault();
       setStatus(msg, "Checking…");
       try {
-        const r = await fetch("/api-auth/sign_in", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ key: input.value.trim() }) });
+        const r = await fetch("/api-auth/sign_in", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(st.pass_set ? { password: input.value } : { key: input.value.trim() }) });
         if (r.ok) return close(true);
-        setStatus(msg, "That key doesn't match.", "bad");
+        setStatus(msg, "That " + what + " doesn't match.", "bad");
       } catch (err) {
         setStatus(msg, "Couldn't reach wire-pod.", "bad");
       }
@@ -1533,7 +1551,10 @@ async function loadRobotLog() {
 
 const accents = [["#f2b33d", "Amber"], ["#00c8be", "Teal"], ["#ff7a2e", "Orange"], ["#f5d63d", "Yellow"], ["#9be05a", "Lime"], ["#4aa3ff", "Sapphire"], ["#b07cff", "Purple"], ["#3ddc84", "Green"]];
 function initUpd() {
-  pageEnter.upd = checkUpdate;
+  pageEnter.upd = () => {
+    loadPagePassword();
+    checkUpdate();
+  };
   $("verCheck").onclick = checkUpdate;
   $("updateNowButton").onclick = updateNow;
   seg($("segTheme"), [["dark", "Dark"], ["light", "Light"]], localStorage.getItem("wpTheme") === "light" ? "light" : "dark", async (v) => {
