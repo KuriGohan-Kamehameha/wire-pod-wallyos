@@ -4,12 +4,33 @@ import (
 	"encoding/json"
 	"strconv"
 	"strings"
+	"unicode"
 
 	"github.com/kercre123/wire-pod/chipper/pkg/botconn"
 	"github.com/kercre123/wire-pod/chipper/pkg/logger"
 	"github.com/kercre123/wire-pod/chipper/pkg/vars"
 	lcztn "github.com/kercre123/wire-pod/chipper/pkg/wirepod/localization"
 )
+
+// hasWord is for short words that also sit inside others ("red" in "bored", "rot" in "trotzdem"): only the whole
+// word counts. Chinese and Korean are written without spaces around it, so there any place counts.
+func hasWord(speech, word string) bool {
+	if word == "" {
+		return false
+	}
+	for _, r := range word {
+		if unicode.In(r, unicode.Han, unicode.Hangul) {
+			return strings.Contains(speech, word)
+		}
+	}
+	clean := strings.Map(func(r rune) rune {
+		if unicode.IsLetter(r) || unicode.IsMark(r) || unicode.IsDigit(r) {
+			return unicode.ToLower(r)
+		}
+		return ' '
+	}, speech)
+	return strings.Contains(" "+strings.Join(strings.Fields(clean), " ")+" ", " "+word+" ")
+}
 
 // stt
 func ParamChecker(req interface{}, intent string, speechText string, botSerial string) {
@@ -129,6 +150,10 @@ func ParamChecker(req interface{}, intent string, speechText string, botSerial s
 			intentParamValue = "COLOR_GREEN"
 		} else if strings.Contains(speechText, lcztn.GetText(lcztn.STR_EYE_COLOR_ORANGE)) {
 			intentParamValue = "COLOR_ORANGE"
+		} else if strings.Contains(speechText, lcztn.GetText(lcztn.STR_EYE_COLOR_RAINBOW)) {
+			intentParamValue = "COLOR_RAINBOW"
+		} else if hasWord(speechText, lcztn.GetText(lcztn.STR_EYE_COLOR_RED)) || hasWord(speechText, lcztn.GetText(lcztn.STR_EYE_COLOR_RED2)) {
+			intentParamValue = "COLOR_RED"
 		} else {
 			newIntent = intent
 			intentParamValue = ""

@@ -218,7 +218,11 @@ const eyePresets = [ // [name, preset index or "custom", rgb]
   ["Azure blue", 4, [40, 140, 255]],
   ["Purple", 5, [160, 80, 255]],
   ["Green", 6, [40, 220, 110]],
+  ["Red", 8, [255, 5, 50], "wally"], // these two only on WallyOS: other software may not know them
+  ["Rainbow", 7, [255, 90, 160], "wally"], // moves through all colours by itself, so it is drawn as a rainbow
 ];
+const RAINBOW = 7;
+const rainbowCss = "linear-gradient(90deg, #ff3b3b, #ffb03b, #f5e63b, #3bdc6e, #3b9bff, #a35bff)";
 function eyeRgbFromSettings(s) {
   if (!s) return null;
   if (s.custom_eye_color && s.custom_eye_color.enabled) return hsvToRgb(s.custom_eye_color.hue || 0, s.custom_eye_color.saturation || 0);
@@ -609,6 +613,7 @@ function eyeFromRobot(s) {
   const rgb = eyeRgbFromSettings(s) || [242, 179, 61];
   eyeSel = s.custom_eye_color && s.custom_eye_color.enabled ? "custom" : s.eye_color;
   setSliders(rgb);
+  if (eyeSel === RAINBOW) rainbowPreview();
   renderDots(s.custom_eye_color && s.custom_eye_color.enabled ? s.custom_eye_color : null);
 }
 function setSliders(rgb) {
@@ -624,12 +629,20 @@ function sliderRgb() {
 function eyePreview() {
   const { h, s } = rgbToHsv(...sliderRgb());
   const show = rgbCss(hsvToRgb(h, s));
+  rainbowShown = false;
   $("eyePreview").querySelectorAll("span").forEach((x) => (x.style.background = show));
+}
+let rainbowShown = false; // the preview shows the rainbow, not the sliders' colour
+const eyeDot = (idx) => [...$("eyeDots").children].find((b) => b.dataset.eye === String(idx));
+function rainbowPreview() {
+  rainbowShown = true;
+  $("eyePreview").querySelectorAll("span").forEach((x) => (x.style.background = rainbowCss));
 }
 function renderDots(custom) {
   const box = $("eyeDots");
   box.innerHTML = "";
-  eyePresets.forEach(([name, idx, rgb]) => {
+  eyePresets.forEach(([name, idx, rgb, wally]) => {
+    if (wally && !wallyReport.updated && idx !== eyeSel) return;
     let on = idx === eyeSel && idx !== "custom";
     if (idx === "custom" && custom) {
       const g = rgbToHsv(...rgb);
@@ -637,9 +650,11 @@ function renderDots(custom) {
     }
     const b = el("button", { type: "button", className: "dot" + (on ? " on" : ""), title: name });
     b.setAttribute("aria-label", name);
-    b.style.background = rgbCss(rgb);
+    b.dataset.eye = idx;
+    b.style.background = idx === RAINBOW ? rainbowCss : rgbCss(rgb);
     b.onclick = async () => {
       setSliders(rgb);
+      if (idx === RAINBOW) rainbowPreview();
       const st = $("eyeStatus");
       setStatus(st, "Saving…");
       const r = idx === "custom" ? await sendCustomEye(rgb) : await sdkSet("eye_color", "color=" + idx).catch(() => "couldn't reach wire-pod");
@@ -717,6 +732,7 @@ function initRobotPage() {
     });
   });
   $("eyeUse").onclick = async () => {
+    if (rainbowShown) return eyeDot(RAINBOW).click(); // the sliders can't mix a rainbow
     setStatus($("eyeStatus"), "Saving…");
     const rgb = sliderRgb();
     const r = await sendCustomEye(rgb);

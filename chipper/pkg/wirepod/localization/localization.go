@@ -18,6 +18,9 @@ const STR_EYE_COLOR_TEAL = "str_eye_color_teal"
 const STR_EYE_COLOR_TEAL2 = "str_eye_color_teal2"
 const STR_EYE_COLOR_GREEN = "str_eye_color_green"
 const STR_EYE_COLOR_ORANGE = "str_eye_color_orange"
+const STR_EYE_COLOR_RAINBOW = "str_eye_color_rainbow"
+const STR_EYE_COLOR_RED = "str_eye_color_red"
+const STR_EYE_COLOR_RED2 = "str_eye_color_red2"
 const STR_ME = "str_me"
 const STR_SELF = "str_self"
 const STR_VOLUME_LOW = "str_volume_low"
@@ -89,6 +92,9 @@ var ALL_STR []string = []string{
 	"str_eye_color_teal2",
 	"str_eye_color_green",
 	"str_eye_color_orange",
+	"str_eye_color_rainbow",
+	"str_eye_color_red",
+	"str_eye_color_red2",
 	"str_me",
 	"str_self",
 	"str_volume_low",
@@ -163,6 +169,9 @@ var texts = map[string][]string{
 	STR_EYE_COLOR_TEAL2:                {"tell", "acquamarina", "aguamarina", "acquamarine", "aquamarine", "akwamaryn", "蓝绿", "turkuaz", "аквамарин", "vertellen", "аквамариновий", "màu xanh ngọc", "아쿠아마린색"},
 	STR_EYE_COLOR_GREEN:                {"green", "verde", "verde", "vert", "grün", "zielony", "绿色", "yeşil", "зелёный", "groente", "зелений", "màu xanh lá", "초록색"},
 	STR_EYE_COLOR_ORANGE:               {"orange", "arancio", "naranja", "orange", "orange", "pomarańczowy", "橙色", "turuncu", "оранжевый", "oranje", "оранжевий", "màu cam", "주황색"},
+	STR_EYE_COLOR_RAINBOW:              {"rainbow", "arcobaleno", "arcoíris", "arc-en-ciel", "regenbogen", "tęcza", "彩虹", "gökkuşağı", "радуга", "regenboog", "веселка", "cầu vồng", "무지개"},
+	STR_EYE_COLOR_RED:                  {"red", "rosso", "rojo", "rouge", "rot", "czerwony", "红色", "kırmızı", "красный", "rood", "червоний", "màu đỏ", "빨간색"},
+	STR_EYE_COLOR_RED2:                 {"read", "rossi", "rojos", "rouges", "rote", "czerwone", "红", "kızıl", "красные", "rode", "червоні", "đỏ", "빨강"},
 	STR_ME:                             {"me", "me", "me", "moi", "mir", "mnie", "我", "ben", "меня", "mij", "мене", "tôi", "나", "내"},
 	STR_SELF:                           {"self", "mi", "mía", "moi", "mein", "ja", "自己", "kendim", "себя", "zelf", "себе", "bản thân", "본인", "자신"},
 	STR_VOLUME_LOW:                     {"low", "minimo", "bajo", "bas", "niedrig", "niski", "低", "düşük", "низкий", "laag", "на мінімум", "thấp", "아주 작게"},
