@@ -4,7 +4,7 @@
 
 The free server your Vector talks to. It understands what you say, answers your questions and holds his settings. This build works with any Vector and goes with [WallyOS](https://github.com/bornaradusin/WallyOS).
 
-[**Install**](https://github.com/bornaradusin/wire-pod/wiki/Install) · [**Features**](https://github.com/bornaradusin/wire-pod/wiki/Features) · [**Wiki**](https://github.com/bornaradusin/wire-pod/wiki) · [**Downloads**](https://github.com/bornaradusin/wire-pod/releases)
+[**Install**](https://github.com/bornaradusin/wire-pod/wiki/Install) · [**Features**](https://github.com/bornaradusin/wire-pod/wiki/Features) · [**Wiki**](https://github.com/bornaradusin/wire-pod/wiki) · [**Downloads**](https://github.com/bornaradusin/wire-pod/releases) · [**Discord**](https://discord.gg/z4WhFkU2ms) · [**Log a bug**](https://github.com/bornaradusin/wire-pod/issues/new?template=bug-report.yml)
 
 <p align="right">
   <a href="https://www.buymeacoffee.com/bornaradusin">
@@ -25,12 +25,6 @@ The free server your Vector talks to. It understands what you say, answers your 
 
 1. [Install wire-pod](https://github.com/bornaradusin/wire-pod/wiki/Install) on an Android phone, a Windows computer, a Mac, a Linux machine or with Docker.
 2. Open its page, then **Robots → Set up a new robot**.
-
-## Community
-
-[All ideas, including completed](https://github.com/bornaradusin/wire-pod/discussions/categories/ideas?discussions_q=) · [Earlier completed ideas](https://github.com/bornaradusin/wire-pod/issues?q=is%3Aissue+label%3ACompleted)
-
-[Questions and setups](https://github.com/bornaradusin/wire-pod/discussions) · [Report a bug](https://github.com/bornaradusin/wire-pod/issues/new/choose)
 
 ## Credits & license
 
