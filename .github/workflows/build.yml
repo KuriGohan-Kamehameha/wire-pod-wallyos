@@ -221,9 +221,10 @@ jobs:
           WIREPOD_VERSION: ${{ needs.prepare.outputs.version }}
         run: WIREPOD_ZIP="$(cygpath -w "$PWD/wire-pod-win-amd64.zip")" ./installer-test.exe -test.v -test.timeout 10m
 
+  # on an Intel Mac: GitHub is often out of Macs with an Apple chip. The app is built for both chips either way.
   mac:
     needs: prepare
-    runs-on: macos-15
+    runs-on: macos-15-intel
     steps:
       - uses: actions/checkout@v4
         with:
@@ -238,12 +239,12 @@ jobs:
           path: |
             ~/go/pkg/mod
             ~/Library/Caches/go-build
-          key: go-mac-${{ github.sha }}
-          restore-keys: go-mac-
+          key: go-mac-intel-${{ github.sha }}
+          restore-keys: go-mac-intel-
       - uses: actions/cache@v4
         with:
           path: apps/macos/libs
-          key: mac-libs-${{ hashFiles('apps/macos/build.sh') }}
+          key: mac-libs-intel-${{ hashFiles('apps/macos/build.sh') }}
       - name: Build
         run: |
           command -v pkg-config >/dev/null || brew install -q pkgconf
@@ -256,14 +257,13 @@ jobs:
           name: WirePod-mac
           path: apps/macos/WirePod-mac.dmg
           retention-days: 7
-      # here, because a second Mac with an Apple chip can take very long to get
       - name: Install it on this Mac, set it up and start it again
         timeout-minutes: 10
         run: bash apps/macos/test.sh apps/macos/WirePod-mac.dmg "${{ needs.prepare.outputs.version }}"
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: mac-screens-apple
+          name: mac-screens-intel
           path: shots
           retention-days: 1
       - name: Delete old caches
@@ -271,15 +271,15 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          gh api "repos/$GITHUB_REPOSITORY/actions/caches?key=go-mac-&ref=$GITHUB_REF&sort=created_at&direction=desc&per_page=100" \
+          gh api "repos/$GITHUB_REPOSITORY/actions/caches?key=go-mac-intel-&ref=$GITHUB_REF&sort=created_at&direction=desc&per_page=100" \
             --jq '.actions_caches[1:][].id' | while read -r id; do
               gh api -X DELETE "repos/$GITHUB_REPOSITORY/actions/caches/$id" >/dev/null && echo "deleted old cache $id"
           done
 
-  # the same on a Mac with an Intel chip
+  # the same on a Mac with an Apple chip. The release does not wait for it: getting one can take very long
   mac-test:
     needs: [prepare, mac]
-    runs-on: macos-15-intel
+    runs-on: macos-15
     timeout-minutes: 15
     steps:
       - uses: actions/checkout@v4
@@ -292,12 +292,12 @@ jobs:
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: mac-screens-intel
+          name: mac-screens-apple
           path: shots
           retention-days: 1
 
   release:
-    needs: [prepare, build, test, android, windows, windows-test, mac, mac-test]
+    needs: [prepare, build, test, android, windows, windows-test, mac]
     if: needs.prepare.outputs.publish == 'true'
     runs-on: ubuntu-latest
     steps:
