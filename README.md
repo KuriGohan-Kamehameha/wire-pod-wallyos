@@ -28,7 +28,9 @@ The free server your Vector talks to. It understands what you say, answers your 
 
 ## Community
 
-[Ideas, questions and setups](https://github.com/bornaradusin/wire-pod/discussions) · [Report a bug](https://github.com/bornaradusin/wire-pod/issues/new/choose)
+[All ideas, including completed](https://github.com/bornaradusin/wire-pod/discussions/categories/ideas?discussions_q=) · [Earlier completed ideas](https://github.com/bornaradusin/wire-pod/issues?q=is%3Aissue+label%3ACompleted)
+
+[Questions and setups](https://github.com/bornaradusin/wire-pod/discussions) · [Report a bug](https://github.com/bornaradusin/wire-pod/issues/new/choose)
 
 ## Credits & license
 
